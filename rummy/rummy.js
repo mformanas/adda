@@ -3,8 +3,10 @@
 // - 10 cards each, one 52-card deck, no jokers, Ace is low (A-2-3).
 // - To call Rummy: all 10 cards in melds, including at least one run of 4 (or longer).
 //   Melds are runs (3+ in a row, same suit) or sets (3-4 of the same rank).
-// - The other player scores their cards: if they have a run of 4, cards in any of
-//   their melds don't count; without a run of 4, every card counts.
+// - The other player scores their cards: if they have a run of 4, those 4 cards don't
+//   count, and neither does any run or set of exactly 3 they also made. Everything else
+//   counts, including extra cards on a longer run (2-3-4-5-6-7: four are free, two count).
+//   Without a run of 4, every card counts.
 // - Card values: A = 1, 2-10 face value, J = 11, Q = 12, K = 13.
 (function (root) {
   const SUITS = ['S', 'H', 'D', 'C'];
@@ -108,9 +110,33 @@
   }
 
   // Points for the player who did not go out, with the arrangement used.
+  // One run of exactly 4 is free; after that only melds of exactly 3 are free.
+  // Longer runs and sets of four are cut into those sizes, keeping the cut that counts the fewest points.
   function scoreHand(cards) {
-    const withRun = bestArrangement(cards, true);
-    if (withRun) return { points: withRun.points, melds: withRun.melds, deadwood: withRun.deadwood, hasRun: true };
+    const pieces = [];
+    allMelds(cards).forEach(m => {
+      if (m.type === 'set') { if (m.cards.length === 3) pieces.push(m); return; }
+      if (m.cards.length === 3 || m.cards.length === 4) pieces.push(m);
+    });
+    let best = null;
+    function dfs(i, used, chosen, fours) {
+      if (i === pieces.length) {
+        if (fours !== 1) return;
+        const left = cards.filter(c => !used.has(c)), pts = total(left);
+        if (!best || pts < best.points || (pts === best.points && chosen.length > best.melds.length))
+          best = { melds: chosen.slice(), deadwood: left, points: pts };
+        return;
+      }
+      const m = pieces[i], four = m.cards.length === 4;
+      if ((!four || fours === 0) && m.cards.every(c => !used.has(c))) {
+        m.cards.forEach(c => used.add(c)); chosen.push(m);
+        dfs(i + 1, used, chosen, fours + (four ? 1 : 0));
+        chosen.pop(); m.cards.forEach(c => used.delete(c));
+      }
+      dfs(i + 1, used, chosen, fours);
+    }
+    dfs(0, new Set(), [], 0);
+    if (best) return { points: best.points, melds: best.melds, deadwood: best.deadwood, hasRun: true };
     return { points: total(cards), melds: [], deadwood: cards.slice(), hasRun: false };
   }
 
@@ -118,7 +144,7 @@
   function analyse(cards) {
     const withRun = bestArrangement(cards, true);
     const any = bestArrangement(cards, false);
-    if (withRun) return { melds: withRun.melds, deadwood: withRun.deadwood, points: withRun.points, hasRun: true };
+    if (withRun) return { melds: withRun.melds, deadwood: withRun.deadwood, points: scoreHand(cards).points, hasRun: true };
     return { melds: any ? any.melds : [], deadwood: any ? any.deadwood : cards.slice(), points: total(cards), hasRun: false };
   }
 

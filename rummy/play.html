@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rubik:wght@400;500;700&display=swap">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="rummy.js"></script>
+<script src="rummy.js?v=2"></script>
 <style>
 /* VOICE: a cosy card table for 2 or 3, playful but clear about whose turn it is
    IDEA: the green felt of the scoreboard, now with a real deck, discard pile and your hand
@@ -394,7 +394,7 @@ function render(){
 }
 function groupsHTML(melds,dead){const s=innerHeight<760?30:40;return melds.map(m=>`<span class="grp">${hiFirst(m).map(c=>cardHTML(c,'',s)).join('')}</span>`).join('')+(dead.length?`<span class="grp dead">${hiFirst(dead).map(c=>cardHTML(c,'',s)).join('')}</span>`:'')}
 function showResult(g){const w=g.result.winner,n=g.hands.length,losers=[];for(let k=1;k<n;k++)losers.push((w+k)%n);
-  const hr=g.result.hasRun||{},why=p=>(typeof hr==='object'?hr[p]:hr)?'melds don’t count thanks to a run of 4':'no run of 4, so every card counts';
+  const hr=g.result.hasRun||{},why=p=>(typeof hr==='object'?hr[p]:hr)?'their run of 4 and any 3s are free, the rest counts':'no run of 4, so every card counts';
   $('#rt').textContent=w===me?'You called Rummy!':`${names[w]} called Rummy`;
   $('#rp').textContent=losers.map(p=>`${names[p]} counts ${g.result.points[p]} (${why(p)})`).join('. ')+'.';
   $('#rres').innerHTML=[w,...losers].map(p=>`<div><h4>${SUITCH[p]} ${esc(names[p])}<b>${g.result.points[p]}</b></h4><div class="lay">${groupsHTML(g.result.melds[p]||[],g.result.dead[p]||[])}</div></div>`).join('');
