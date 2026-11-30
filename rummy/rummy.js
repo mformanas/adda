@@ -1,13 +1,14 @@
 // Rummy rules used by the Adda Rummy table.
 // Cards are strings like "1S" (Ace of spades), "10H", "13D" (King of diamonds).
-// - 10 cards each, one 52-card deck, no jokers, Ace is low (A-2-3).
+// - 10 cards each, one 52-card deck, no jokers. An Ace can start a run (A-2-3) or end one
+//   (Q-K-A), but runs don't wrap round (K-A-2 is not a run).
 // - To call Rummy: all 10 cards in melds, including at least one run of 4 (or longer).
 //   Melds are runs (3+ in a row, same suit) or sets (3-4 of the same rank).
 // - The other player scores their cards: if they have a run of 4, those 4 cards don't
 //   count, and neither does any run or set of exactly 3 they also made. Everything else
 //   counts, including extra cards on a longer run (2-3-4-5-6-7: four are free, two count).
 //   Without a run of 4, every card counts.
-// - Card values: A = 1, 2-10 face value, J = 11, Q = 12, K = 13.
+// - Card values (for cards that count): A = 1, 2-10 face value, J = 11, Q = 12, K = 13.
 (function (root) {
   const SUITS = ['S', 'H', 'D', 'C'];
   const rank = c => parseInt(c, 10);
@@ -51,9 +52,10 @@
     Object.values(bySuit).forEach(g => {
       const has = {};
       g.forEach(c => { has[rank(c)] = c; });
-      for (let start = 1; start <= 11; start++) {
+      has[14] = has[1];   // the Ace again, above the King
+      for (let start = 1; start <= 12; start++) {
         const run = [];
-        for (let r = start; r <= 13 && has[r]; r++) {
+        for (let r = start; r <= (start === 1 ? 13 : 14) && has[r]; r++) {
           run.push(has[r]);
           if (run.length >= 3) out.push({ type: 'run', cards: run.slice() });
         }

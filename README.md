@@ -65,7 +65,7 @@ Its dashboards and scores go into the same three tabs, tagged with the game name
 
 Tap **Play a game** on a dashboard. Each player opens it on their own phone and picks who they are once.
 
-- 10 cards each from one 52-card deck (no jokers; Ace is low, so A-2-3 but not Q-K-A). With 3 players, turns go around in order.
+- 10 cards each from one 52-card deck (no jokers). An Ace can go low or high in a run, A-2-3 or Q-K-A, but runs don't wrap round (K-A-2 isn't a run); a leftover Ace counts 1. With 3 players, turns go around in order.
 - On your turn, draw from the deck or take the top of the discard pile, then throw a card away.
 - **Call Rummy** when your 10 cards form a run of 4 plus two runs or sets of 3.
 - Everyone else counts their cards. With a run of 4, those 4 cards are free, and so is any run or set of exactly 3; every other card counts, including extra cards on a longer run (2-3-4-5-6-7 frees four, the other two count). Without a run of 4, every card counts. A = 1, J = 11, Q = 12, K = 13.

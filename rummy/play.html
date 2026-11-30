@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rubik:wght@400;500;700&display=swap">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="rummy.js?v=2"></script>
+<script src="rummy.js?v=3"></script>
 <style>
 /* VOICE: a cosy card table for 2 or 3, playful but clear about whose turn it is
    IDEA: the green felt of the scoreboard, now with a real deck, discard pile and your hand
@@ -336,7 +336,9 @@ function arranged(cards){
   a.melds.forEach((m,i)=>{hiFirst(m.cards).forEach(c=>{order.push(c);groups[c]=i})});
   hiFirst(a.deadwood).forEach(c=>order.push(c));return{order,groups,groups0:g0}}
 // highest card on the left, cards of a suit kept together
-const SO={S:0,H:1,C:2,D:3},hiFirst=cards=>cards.slice().sort((a,b)=>SO[R.suit(a)]-SO[R.suit(b)]||R.rank(b)-R.rank(a));
+const SO={S:0,H:1,C:2,D:3},hiFirst=cards=>{const kings=new Set(cards.filter(c=>R.rank(c)===13).map(R.suit)),
+  hi=c=>R.rank(c)===1&&kings.has(R.suit(c))&&cards.some(x=>R.suit(x)===R.suit(c)&&R.rank(x)===12)?14:R.rank(c);  // an Ace on top of Q-K goes first
+  return cards.slice().sort((a,b)=>SO[R.suit(a)]-SO[R.suit(b)]||hi(b)-hi(a))};
 const PW=()=>innerHeight<620?44:innerHeight<760||innerWidth<600?68:84;
 const LOAD_LINES=[["Shuffling the deck…", "Riffle, bridge, repeat."], ["Dealing you in…", "Face down, no peeking."], ["Finding your seat…", "The chair with the best view of the discard pile."], ["Polishing the felt…", "Only the finest green for this table."], ["Counting to 52…", "Twice, just to be sure."], ["Cutting the deck…", "Somewhere lucky, hopefully."], ["Lining up the runs…", "Four in a row, if the cards allow."], ["Warming up the cards…", "Cold cards make bad hands."], ["Hiding the jokers…", "This table doesn’t use them anyway."], ["Setting out the discard pile…", "Someone’s about to regret a card."], ["Straightening the stack…", "Corners square, edges neat."], ["Checking for card sharks…", "Just friends at this table. Good."]];
 let loadI=Math.floor(Math.random()*LOAD_LINES.length),loadT=null;
