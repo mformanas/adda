@@ -137,7 +137,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .say:hover{transform:rotate(-4deg) scale(1.05)}
 .bubble{position:relative;max-width:min(320px,80%);background:var(--ivory);color:#14231b;border-radius:16px;padding:10px 14px;font:500 15px/1.35 Rubik,sans-serif;box-shadow:0 10px 24px rgb(0 0 0/.3);z-index:3}
 .opp{position:relative}.bubble.them{position:absolute;left:0;top:calc(100% + 8px);z-index:4}.bubble.them::before{content:'';position:absolute;top:-8px;left:18px;border:8px solid transparent;border-top:0;border-bottom-color:var(--ivory)}
-.mine{position:relative}.bubble.me{position:absolute;right:0;bottom:calc(100% - 2px)}.bubble.me::after{content:'';position:absolute;bottom:-8px;right:22px;border:8px solid transparent;border-bottom:0;border-top-color:var(--ivory)}
+.mine{position:relative}.bubble.me{position:absolute;left:0;bottom:calc(100% - 2px);max-width:min(300px,70%)}.bubble.me::after{content:'';position:absolute;bottom:-8px;left:30px;border:8px solid transparent;border-bottom:0;border-top-color:var(--ivory)}
 .bubble .bt{display:block}.bubble .wait{display:block;margin-top:4px;font-size:12px;opacity:.65}
 .bubble .bx{display:block;margin:8px 0 0 auto;border:0;border-radius:999px;background:#14231b;color:var(--ivory);font:700 12px Rubik,sans-serif;min-height:30px;padding:0 12px;cursor:pointer}
 .say.wait{opacity:.6}
