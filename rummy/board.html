@@ -117,7 +117,7 @@ h2{font:700 24px/1.1 'Playfair Display',Georgia,serif}
 .card>.hrow,.card>h2{padding-right:22px}.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .mut{color:var(--mut);font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);align-items:center}
-.ctl{display:flex;flex-wrap:nowrap;gap:6px;flex:1 1 100%}.ctl #ctype{order:2;margin-left:auto;flex:none}@media(max-width:420px){.ctl #cmode button{font-size:13px;padding:0 5px}.ctl #ctype button{padding:0 5px}.ctl #ctype svg{width:18px;height:18px}.card>.hrow:has(.ctl){padding-right:0}}.ctl #cmode{flex:0 1 auto;min-width:0}.ctl #cmode button{flex:1 1 auto;padding:0 6px;white-space:nowrap}.ctl #ctype button{padding:0 9px;display:grid;place-items:center}
+.ctl{display:flex;flex-wrap:nowrap;gap:6px;flex:1 1 100%}.ctl #ctype{order:2;margin-left:auto;flex:none}@media(max-width:420px){.ctl #cmode button{font-size:13px;padding:0 5px}.ctl #ctype button{padding:0 5px}.ctl #ctype svg{width:18px;height:18px}}.card>.hrow:has(.ctl){padding-right:0}.ctl #cmode{flex:0 1 auto;min-width:0}.ctl #cmode button{flex:1 1 auto;padding:0 6px;white-space:nowrap}.ctl #ctype button{padding:0 9px;display:grid;place-items:center}
 .hstats{margin-top:10px}.hst{width:100%;border-collapse:collapse;font-size:14px;background:light-dark(#f4f1e6,#163524);border:1px solid var(--frame);border-radius:12px;overflow:hidden}
 .hst{table-layout:fixed}.hst th,.hst td{padding:7px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hst th[scope=row],.hst thead th:first-child{width:34%}.hst thead th{font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--frame);white-space:normal;overflow:visible;vertical-align:bottom;line-height:1.2}
 .hst th[scope=row]{text-align:left;font-weight:700;color:var(--ink)}.hst td{font:700 16px 'Playfair Display',Georgia,serif;color:var(--ink);vertical-align:top}.hst td small{display:block;font:500 11px Rubik,sans-serif;color:var(--mut);margin-top:2px}
@@ -397,6 +397,7 @@ function render(){
     const rows=names.map((nm,j)=>{const vals=hl.map(e=>e.s[j]||0),mx=Math.max(...vals),at=hl[vals.indexOf(mx)],avg=vals.reduce((a,v)=>a+v,0)/vals.length;
       return`<tr><th scope="row"><span class="ls" style="color:${P[j].css}">${P[j].s}</span> ${esc(nm)}</th><td>${fmt(Math.round(avg*10)/10)}</td><td title="${mx>0?esc(md(at.d)):''}">${fmt(mx)}</td><td title="${sk.best[j]>1?esc(when(sk.span[j])):''}">${sk.best[j]}</td></tr>`}).join('');
     hs.innerHTML=`<table class="hst"><thead><tr><th scope="col"><span class="vh">Player</span></th><th scope="col">Average</th><th scope="col">Highest</th><th scope="col">Best streak</th></tr></thead><tbody>${rows}</tbody></table>`}}
+  $('#legend').hidden=ui.mode==='hand'&&list.length>0;   // the stats table already names each player
   $('#legend').innerHTML=names.map((nm,i)=>`<span><span class="ls" style="color:${P[i].css}">${P[i].s}</span>${esc(nm)}</span>`).join('');
   draw();
   // log
