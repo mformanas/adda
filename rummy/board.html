@@ -118,7 +118,10 @@ h2{font:700 24px/1.1 'Playfair Display',Georgia,serif}
 .mut{color:var(--mut);font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);align-items:center}
 .ctl{display:flex;flex-wrap:wrap;gap:8px}
-.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin-top:10px}.hs{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:light-dark(#f4f1e6,#163524);border:1px solid var(--frame);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--mut)}.hs>b{color:var(--ink);font-size:15px}.hs span b{color:var(--ink);font-family:'Playfair Display',Georgia,serif;font-size:17px}
+.hstats{margin-top:10px}.hst{width:100%;border-collapse:collapse;font-size:14px;background:light-dark(#f4f1e6,#163524);border:1px solid var(--frame);border-radius:12px;overflow:hidden}
+.hst{table-layout:fixed}.hst th,.hst td{padding:7px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hst th[scope=row],.hst thead th:first-child{width:34%}.hst thead th{font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--frame);white-space:normal;overflow:visible;vertical-align:bottom;line-height:1.2}
+.hst th[scope=row]{text-align:left;font-weight:700;color:var(--ink)}.hst td{font:700 16px 'Playfair Display',Georgia,serif;color:var(--ink);vertical-align:top}.hst td small{display:block;font:500 11px Rubik,sans-serif;color:var(--mut);margin-top:2px}
+.hst tbody tr+tr th,.hst tbody tr+tr td{border-top:1px solid var(--frame)}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ls{font:700 16px/1 Georgia,serif;margin-right:5px}.badge .ls{font-size:18px}
 .seg{display:flex;border:2px solid var(--line);border-radius:999px;padding:2px;background:light-dark(#fff,#0c2016)}
 .seg button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 14px;font-size:14px;transition:transform .2s}.seg button:active{transform:scale(.94)}
@@ -391,8 +394,9 @@ function render(){
   $('#ctitle').textContent=ui.mode==='hand'?'Points per hand':(ui.mode==='pts'?'Points':'Hands won')+' by '+by;
   {const hs=$('#hstats');hs.hidden=ui.mode!=='hand'||!list.length;if(!hs.hidden){const hl=byHand(list);
     const sk=streaks(list),md=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'}),when=sp=>sp?(sp[0]===sp[1]?md(sp[0]):md(sp[0])+' – '+md(sp[1])):'';
-    hs.innerHTML=names.map((nm,j)=>{const vals=hl.map(e=>e.s[j]||0),mx=Math.max(...vals),at=hl[vals.indexOf(mx)],avg=vals.reduce((s,v)=>s+v,0)/vals.length;
-      return`<div class="hs"><span class="ls" style="color:${P[j].css}">${P[j].s}</span><b>${esc(nm)}</b><span>Highest hand <b>${fmt(mx)}</b>${mx>0?` <small>(${parse(at.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})})</small>`:''}</span><span>Average <b>${fmt(Math.round(avg*10)/10)}</b></span><span>Zero hands <b>${vals.filter(v=>v===0).length}</b></span><span>Longest win streak <b>${sk.best[j]}</b>${sk.best[j]>1?` <small>(${when(sk.span[j])})</small>`:''}</span></div>`}).join('')}}
+    const rows=names.map((nm,j)=>{const vals=hl.map(e=>e.s[j]||0),mx=Math.max(...vals),at=hl[vals.indexOf(mx)],avg=vals.reduce((a,v)=>a+v,0)/vals.length;
+      return`<tr><th scope="row"><span class="ls" style="color:${P[j].css}">${P[j].s}</span> ${esc(nm)}</th><td>${fmt(Math.round(avg*10)/10)}</td><td title="${mx>0?esc(md(at.d)):''}">${fmt(mx)}</td><td title="${sk.best[j]>1?esc(when(sk.span[j])):''}">${sk.best[j]}</td></tr>`}).join('');
+    hs.innerHTML=`<table class="hst"><thead><tr><th scope="col"><span class="vh">Player</span></th><th scope="col">Average</th><th scope="col">Highest</th><th scope="col">Best streak</th></tr></thead><tbody>${rows}</tbody></table>`}}
   $('#legend').innerHTML=names.map((nm,i)=>`<span><span class="ls" style="color:${P[i].css}">${P[i].s}</span>${esc(nm)}</span>`).join('');
   draw();
   // log
