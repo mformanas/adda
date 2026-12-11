@@ -351,9 +351,9 @@ function fitDigits(){const els=[...document.querySelectorAll('#face .digits')];i
 addEventListener('resize',fitDigits);if(document.fonts)document.fonts.ready.then(fitDigits);
 function digits(el,n){el.innerHTML=[...fmt(n)].map(c=>/[0-9]/.test(c)?`<span class="d"><span class="f">${c}</span><span class="bk"></span></span>`:`<span class="c">${esc(c)}</span>`).join('');el.setAttribute('aria-label',fmt(n)+' points. Press to flip the cards')}
 // win streaks, oldest hand first: who's on a run right now, and each player's longest run. A tie ends every run.
-function streaks(l){const n=NP(),best=Array(n).fill(0);let who=-1,run=0;
-  byHand(l).forEach(e=>{const w=win(e);if(w<0){who=-1;run=0;return}run=w===who?run+1:1;who=w;if(run>best[w])best[w]=run});
-  return{who,run,best}}
+function streaks(l){const n=NP(),best=Array(n).fill(0),span=Array(n).fill(null);let who=-1,run=0,from=null;
+  byHand(l).forEach(e=>{const w=win(e);if(w<0){who=-1;run=0;return}if(w===who)run++;else{run=1;from=e.d}who=w;if(run>best[w]){best[w]=run;span[w]=[from,e.d]}});
+  return{who,run,best,span}}
 function byHand(l){const pos=new Map(state.entries.map((e,i)=>[e.id,i]));return[...l].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.t||0)-(b.t||0))||(pos.get(a.id)-pos.get(b.id)))}
 function loggedAt(e){if(!e.t)return'';const t=new Date(e.t);if(key(t)!==e.d)return'';return`<span class="tm">${t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>`}
 const winBadge=w=>w<0?`<span class="badge">${N().map((_,i)=>`<span class="ls" style="color:${P[i].css}">${P[i].s}</span>`).join('')}Tie</span>`:`<span class="badge"><span class="ls" style="color:${P[w].css}">${P[w].s}</span>${esc(N()[w])}</span>`;
@@ -390,8 +390,9 @@ function render(){
   const by=ui.view==='year'?'month':ui.view==='all'?(chart.bk[0]&&/^\d{4}$/.test(chart.bk[0].l)?'year':'month'):'day';
   $('#ctitle').textContent=ui.mode==='hand'?'Points per hand':(ui.mode==='pts'?'Points':'Hands won')+' by '+by;
   {const hs=$('#hstats');hs.hidden=ui.mode!=='hand'||!list.length;if(!hs.hidden){const hl=byHand(list);
+    const sk=streaks(list),md=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'}),when=sp=>sp?(sp[0]===sp[1]?md(sp[0]):md(sp[0])+' – '+md(sp[1])):'';
     hs.innerHTML=names.map((nm,j)=>{const vals=hl.map(e=>e.s[j]||0),mx=Math.max(...vals),at=hl[vals.indexOf(mx)],avg=vals.reduce((s,v)=>s+v,0)/vals.length;
-      return`<div class="hs"><span class="ls" style="color:${P[j].css}">${P[j].s}</span><b>${esc(nm)}</b><span>Highest hand <b>${fmt(mx)}</b>${mx>0?` <small>(${parse(at.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})})</small>`:''}</span><span>Average <b>${fmt(Math.round(avg*10)/10)}</b></span><span>Zero hands <b>${vals.filter(v=>v===0).length}</b></span></div>`}).join('')}}
+      return`<div class="hs"><span class="ls" style="color:${P[j].css}">${P[j].s}</span><b>${esc(nm)}</b><span>Highest hand <b>${fmt(mx)}</b>${mx>0?` <small>(${parse(at.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})})</small>`:''}</span><span>Average <b>${fmt(Math.round(avg*10)/10)}</b></span><span>Zero hands <b>${vals.filter(v=>v===0).length}</b></span><span>Longest win streak <b>${sk.best[j]}</b>${sk.best[j]>1?` <small>(${when(sk.span[j])})</small>`:''}</span></div>`}).join('')}}
   $('#legend').innerHTML=names.map((nm,i)=>`<span><span class="ls" style="color:${P[i].css}">${P[i].s}</span>${esc(nm)}</span>`).join('');
   draw();
   // log
