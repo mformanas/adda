@@ -81,6 +81,8 @@ h2{font:700 24px/1.1 'Playfair Display',Georgia,serif}
 .digits .c{align-self:flex-end;color:var(--ivory)}
 .wins{font-size:15px;opacity:.9}
 .face.n3 .wins{font-size:13px}
+.streak{font-size:13px;opacity:.85;margin-top:-4px}.streak b,.streak span{white-space:nowrap;display:inline-block}.streak b+span{margin-left:.35em}.streak .hot{color:var(--brass,#e2b85c);opacity:1;font-weight:800}
+.face.n3 .streak{font-size:12px}
 .vs{font:900 clamp(26px,3.4vw,38px) 'Playfair Display',Georgia,serif;font-style:italic;color:var(--brass);background:none;border:0;cursor:pointer;padding:6px 10px;border-radius:50%;transition:transform .2s}
 .vs:hover{transform:scale(1.15) rotate(-8deg)}
 .vs.spin{animation:vsspin .7s cubic-bezier(.3,1.4,.5,1)}
@@ -297,7 +299,7 @@ function build(){
   const crown=$('#crown').innerHTML;
   const side=i=>{const cls=n===2?(i?'side r':'side'):'side c',dot=`<span class="dot p${i}"></span>`;
     const nm=`<span class="nm"><button type="button" class="crown" id="c${i}" aria-label="Leading. Tap for a royal cheer" hidden>${crown}</button><button type="button" class="nmb" id="n${i}" data-p="${i}"></button></span>`;
-    return`<div class="${cls}"><div class="who">${n===2&&i?nm+dot:dot+nm}</div><div class="digits" id="d${i}" role="button" tabindex="0"></div><div class="wins" id="w${i}"></div></div>`};
+    return`<div class="${cls}"><div class="who">${n===2&&i?nm+dot:dot+nm}</div><div class="digits" id="d${i}" role="button" tabindex="0"></div><div class="wins" id="w${i}"></div><div class="streak" id="k${i}"></div></div>`};
   $('#face').className='face'+(n===3?' n3':'');
   $('#face').innerHTML=n===2?side(0)+'<button type="button" class="vs" id="vs" aria-label="Shuffle the scores">vs</button>'+side(1):names.map((_,i)=>side(i)).join('');
   names.forEach((nm,i)=>{const b=$('#n'+i);b.textContent=nm;b.setAttribute('aria-label',`${nm}: tap for ${['hearts','spades','diamonds'][i]}`);b.onclick=e=>swirl(e.currentTarget,i);
@@ -348,6 +350,10 @@ function fitDigits(){const els=[...document.querySelectorAll('#face .digits')];i
   if(k<1){const fs=parseFloat(getComputedStyle(els[0]).fontSize);els.forEach(el=>el.style.fontSize=Math.max(14,Math.floor(fs*k*.98))+'px')}}
 addEventListener('resize',fitDigits);if(document.fonts)document.fonts.ready.then(fitDigits);
 function digits(el,n){el.innerHTML=[...fmt(n)].map(c=>/[0-9]/.test(c)?`<span class="d"><span class="f">${c}</span><span class="bk"></span></span>`:`<span class="c">${esc(c)}</span>`).join('');el.setAttribute('aria-label',fmt(n)+' points. Press to flip the cards')}
+// win streaks, oldest hand first: who's on a run right now, and each player's longest run. A tie ends every run.
+function streaks(l){const n=NP(),best=Array(n).fill(0);let who=-1,run=0;
+  byHand(l).forEach(e=>{const w=win(e);if(w<0){who=-1;run=0;return}run=w===who?run+1:1;who=w;if(run>best[w])best[w]=run});
+  return{who,run,best}}
 function byHand(l){const pos=new Map(state.entries.map((e,i)=>[e.id,i]));return[...l].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.t||0)-(b.t||0))||(pos.get(a.id)-pos.get(b.id)))}
 function loggedAt(e){if(!e.t)return'';const t=new Date(e.t);if(key(t)!==e.d)return'';return`<span class="tm">${t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>`}
 const winBadge=w=>w<0?`<span class="badge">${N().map((_,i)=>`<span class="ls" style="color:${P[i].css}">${P[i].s}</span>`).join('')}Tie</span>`:`<span class="badge"><span class="ls" style="color:${P[w].css}">${P[w].s}</span>${esc(N()[w])}</span>`;
@@ -366,6 +372,9 @@ function render(){
   // face-off
   names.forEach((_,i)=>{digits($('#d'+i),t.p[i]);$('#w'+i).textContent=`${t.w[i]} hand${t.w[i]===1?'':'s'} won`+(t.ties&&np===2?` · ${t.ties} tie${t.ties===1?'':'s'}`:'')});
   fitDigits();
+  const sk=streaks(list);names.forEach((_,i)=>{const now=sk.who===i&&sk.run>=2,b=sk.best[i],el=$('#k'+i);
+    el.innerHTML=(now?`<b class="hot">🔥 ${sk.run} in a row</b>`:'')+(b>=2&&!(now&&b===sk.run)?`<span>${now?` · best ${b}`:`Best streak ${b}`}</span>`:'')+(now&&b===sk.run?'<span>· best yet</span>':'');
+    el.hidden=!el.innerHTML;el.title=b?`Longest winning streak: ${b} hand${b===1?'':'s'}`:''});
   const rk=ranking(t),lead=!list.length||t.p[rk[0]]===t.p[rk[1]]?-1:rk[0];
   names.forEach((_,i)=>{$('#c'+i).hidden=i!==lead});
   const diff=lead<0?0:Math.abs(t.p[rk[1]]-t.p[lead]);
