@@ -372,9 +372,9 @@ function render(){
   // face-off
   names.forEach((_,i)=>{digits($('#d'+i),t.p[i]);$('#w'+i).textContent=`${t.w[i]} hand${t.w[i]===1?'':'s'} won`+(t.ties&&np===2?` · ${t.ties} tie${t.ties===1?'':'s'}`:'')});
   fitDigits();
-  const sk=streaks(list);names.forEach((_,i)=>{const now=sk.who===i&&sk.run>=2,b=sk.best[i],el=$('#k'+i);
-    el.innerHTML=(now?`<b class="hot">🔥 ${sk.run} in a row</b>`:'')+(b>=2&&!(now&&b===sk.run)?`<span>${now?` · best ${b}`:`Best streak ${b}`}</span>`:'')+(now&&b===sk.run?'<span>· best yet</span>':'');
-    el.hidden=!el.innerHTML;el.title=b?`Longest winning streak: ${b} hand${b===1?'':'s'}`:''});
+  // the ongoing streak counts every hand ever logged, whichever tab is open; best streaks are in the Per hand stats
+  const sk=streaks(state.entries);names.forEach((_,i)=>{const n=sk.who===i?sk.run:0,el=$('#k'+i);
+    el.innerHTML=n?`<b class="hot">🔥 ${n===1?'Won the last hand':n+' wins in a row'}</b>`:'';el.hidden=!n});
   const rk=ranking(t),lead=!list.length||t.p[rk[0]]===t.p[rk[1]]?-1:rk[0];
   names.forEach((_,i)=>{$('#c'+i).hidden=i!==lead});
   const diff=lead<0?0:Math.abs(t.p[rk[1]]-t.p[lead]);
