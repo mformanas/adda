@@ -138,6 +138,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bubble{position:relative;max-width:min(320px,80%);background:var(--ivory);color:#14231b;border-radius:16px;padding:10px 14px;font:500 15px/1.35 Rubik,sans-serif;box-shadow:0 10px 24px rgb(0 0 0/.3);z-index:3}
 .opp{position:relative}.bubble.them{position:absolute;left:0;top:calc(100% + 8px);z-index:4}.bubble.them::before{content:'';position:absolute;top:-8px;left:18px;border:8px solid transparent;border-top:0;border-bottom-color:var(--ivory)}
 .mine{position:relative}.bubble.me{position:absolute;right:0;bottom:calc(100% - 2px)}.bubble.me::after{content:'';position:absolute;bottom:-8px;right:22px;border:8px solid transparent;border-bottom:0;border-top-color:var(--ivory)}
+.bubble .bt{display:block}.bubble .wait{display:block;margin-top:4px;font-size:12px;opacity:.65}
+.bubble .bx{display:block;margin:8px 0 0 auto;border:0;border-radius:999px;background:#14231b;color:var(--ivory);font:700 12px Rubik,sans-serif;min-height:30px;padding:0 12px;cursor:pointer}
+.say.wait{opacity:.6}
 .bubble.pop{animation:bpop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bpop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .sheet{align-items:end;padding:10px}.sheet .box{border-radius:20px 20px 14px 14px;max-height:calc(100dvh - 20px);display:flex;flex-direction:column;padding:18px;overflow:hidden}.sheet .box h3{font-size:22px}
@@ -270,7 +273,7 @@ function deal(){
   const deck=R.shuffle(R.newDeck()),hands=names.map(()=>deck.splice(-10)),discard=[deck.pop()];
   const tally=G&&G.tally&&G.tally.length===n?G.tally:names.map(()=>0);
   dealt=true;dealAt=Date.now();sel=null;
-  save({id:Date.now().toString(36),status:'playing',deck,discard,hands,turn:starter,phase:'draw',starter,last:{p:null,act:'deal'},tally,names,moves:0})}
+  save({id:Date.now().toString(36),status:'playing',deck,discard,hands,turn:starter,phase:'draw',starter,last:{p:null,act:'deal'},tally,names,moves:0,chat:((G&&G.chat)||[]).filter(m=>!m.gone)})}
 const clone=o=>JSON.parse(JSON.stringify(o));
 function myTurn(){return G&&G.status==='playing'&&G.turn===me}
 // cheeky "not so fast" when you tap the piles out of turn
@@ -311,7 +314,6 @@ function callRummy(){if(!myTurn()||G.phase!=='discard')return;const opts=R.rummy
 
 // ---- announcements ----
 function announce(prev,g){
-  checkChat(g);
   if(!g||me==null)return;
   if(g.status==='done'&&resultShown!==g.id){resultShown=g.id;showResult(g);if(g.result.winner===me)burst(true);return}
   if(!prev||prev.id!==g.id){if(g.last&&g.last.act==='deal'){if(Date.now()-dealAt>1500){dealt=true;dealAt=Date.now()}if(prev)toast(g.starter===me?'New game! You go first':`New game! ${names[g.starter]} goes first`)}return}
@@ -393,6 +395,7 @@ function render(){
   $('#discard').disabled=!(canDisc&&sel);$('#discard').textContent=sel&&canDisc?`Discard ${lbl(sel)}`:'Discard';
   const ro=canDisc?R.rummyDiscards(hand):[];$('#rummy').disabled=!ro.length;
   $('#rummy').textContent=ro.length?`Call Rummy!${ro.length===1||!ro.includes(sel)?` (throw ${lbl(ro.includes(sel)?sel:ro[0])})`:''}`:'Call Rummy!';
+  renderChat();
 }
 function groupsHTML(melds,dead){const s=innerHeight<760?30:40;return melds.map(m=>`<span class="grp">${hiFirst(m).map(c=>cardHTML(c,'',s)).join('')}</span>`).join('')+(dead.length?`<span class="grp dead">${hiFirst(dead).map(c=>cardHTML(c,'',s)).join('')}</span>`:'')}
 function showResult(g){const w=g.result.winner,n=g.hands.length,losers=[];for(let k=1;k<n;k++)losers.push((w+k)%n);
@@ -420,25 +423,37 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 
 // ---- cute messages ----
 const LINES=["Shuffle harder, I dare you ♠", "Is that a run or a cry for help?", "I can smell your leftover cards from here", "Take your time… I’m only aging", "That discard? Bold. Wrong, but bold.", "Rummy is coming. Brace yourself", "You look cute when you’re losing", "Thanks for the card, very generous of you", "Plot twist incoming…", "Are you counting cards or sheep?", "I’d let you win, but where’s the fun in that?", "Good game! Same time tomorrow?", "Rematch? Loser makes the tea", "Your poker face needs work"];
-let seenChat=null;
-function bubble(el,txt){if(!el)return;el.textContent=txt;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},6000)}
-function checkChat(g){const ch=(g&&g.chat)||[];const last=ch[ch.length-1];
-  if(seenChat===null){seenChat=last?last.id:'';return}
-  const fresh=[];for(let i=ch.length-1;i>=0&&ch[i].id!==seenChat;i--)fresh.unshift(ch[i]);
-  if(!fresh.length)return;seenChat=last.id;
-  const latest={};fresh.filter(m=>m.p!==me).forEach(m=>{latest[m.p]=m});
-  setTimeout(()=>Object.values(latest).forEach(m=>{const el=$('#say'+m.p);bubble(el,m.m);if(el)sparkle(el)}),0)}
+// A tease stays on screen until someone else taps it away. Until then its sender can't send another.
+const openMsg=p=>{const ch=(G&&G.chat)||[];for(let i=ch.length-1;i>=0;i--)if(ch[i].p===p)return ch[i].gone?null:ch[i];return null};
+const shownMsgs=new Set();
+const otherNames=()=>others().map(i=>names[i]||'them');
+function showBubble(el,m,mine){if(!el)return;
+  if(!m){el.hidden=true;el.dataset.id='';return}
+  if(el.dataset.id===m.id&&!el.hidden)return;
+  el.dataset.id=m.id;el.innerHTML='';const t=document.createElement('span');t.className='bt';t.textContent=m.m;el.appendChild(t);
+  if(mine){const w=document.createElement('small');w.className='wait';w.textContent='Waiting for '+otherNames().join(' or ')+' to see it';el.appendChild(w)}
+  else{const x=document.createElement('button');x.type='button';x.className='bx';x.dataset.dismiss=m.id;x.setAttribute('aria-label','Dismiss this message');x.textContent='Got it ✕';el.appendChild(x)}
+  el.hidden=false;if(!shownMsgs.has(m.id)){shownMsgs.add(m.id);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');setTimeout(()=>sparkle(el),0)}}
+function renderChat(){if(me==null||!G)return;
+  names.forEach((_,p)=>{if(p!==me)showBubble($('#say'+p),openMsg(p),false)});
+  const mine=openMsg(me);showBubble($('#mesay'),mine,true);
+  const b=$('#say');if(b){b.classList.toggle('wait',!!mine);b.setAttribute('aria-label',mine?'Your last tease hasn’t been seen yet':'Send a message')}}
+async function dismissMsg(id){for(let k=0;k<3;k++){const g=clone(G);const m=(g.chat||[]).find(x=>x.id===id);if(!m||m.gone)return;
+  m.gone=true;m.by=me;if(await save(g,true))return;await new Promise(r=>setTimeout(r,400))}toast('Couldn’t dismiss that, try again')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dismiss]');if(b){b.disabled=true;dismissMsg(b.dataset.dismiss)}});
 function sparkle(el){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect();
   for(let i=0;i<8;i++){const s=document.createElement('i');s.className='bit';s.textContent='✦';s.style.color=Math.random()<.5?'#ffd75e':'#fbf8f0';s.style.fontSize=(10+Math.random()*10)+'px';s.style.left=(r.left+r.width*Math.random())+'px';s.style.top=(r.top+r.height/2)+'px';document.body.appendChild(s);
     s.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${(Math.random()-.5)*60}px),calc(-50% - ${50+Math.random()*50}px)) scale(1.1)`,opacity:0}],{duration:1100+Math.random()*500,easing:'ease-out'}).onfinish=()=>s.remove()}}
 async function sendMsg(txt){txt=String(txt||'').trim().slice(0,80);if(!txt||!G)return;$('#sdlg').hidden=true;
+  if(openMsg(me))return waitToast();
   const msg={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),p:me,m:txt,t:Date.now()};
-  bubble($('#mesay'),txt);sparkle($('#mesay'));
-  for(let k=0;k<3;k++){const g=clone(G);g.chat=(g.chat||[]).concat(msg).slice(-20);seenChat=msg.id;if(await save(g,true))return;await new Promise(r=>setTimeout(r,400))}
+  for(let k=0;k<3;k++){const g=clone(G);if(((g.chat||[]).filter(x=>x.p===me).pop()||{gone:true}).gone===false)return waitToast();
+    g.chat=(g.chat||[]).concat(msg).slice(-20);if(await save(g,true))return;await new Promise(r=>setTimeout(r,400))}
   toast('Couldn’t send that, try again')}
+function waitToast(){toast('Your last tease hasn’t been seen yet. You can send another once '+otherNames().join(' or ')+' taps it away')}
 $('#lines').innerHTML=LINES.map(l=>`<button type="button" class="line">${l}</button>`).join('');
 $('#lines').addEventListener('click',e=>{const b=e.target.closest('.line');if(b)sendMsg(b.textContent)});
-$('#say').onclick=()=>{$('#sdlg').hidden=false};$('#sno').onclick=()=>{$('#sdlg').hidden=true};
+$('#say').onclick=()=>{if(openMsg(me))return waitToast();$('#sdlg').hidden=false};$('#sno').onclick=()=>{$('#sdlg').hidden=true};
 $('#sform').addEventListener('submit',e=>{e.preventDefault();sendMsg($('#sin').value);$('#sin').value=''});
 $('#sdlg').addEventListener('click',e=>{if(e.target===$('#sdlg'))$('#sdlg').hidden=true});
 // ---- events ----
