@@ -62,8 +62,9 @@ h2{font:700 24px/1.1 'Playfair Display',Georgia,serif}
 .face.n3 .side:first-child .brag{left:-8px;translate:none}.face.n3 .side:first-child .brag::after{left:22px;margin-left:0}
 .face.n3 .side:last-child .brag{left:auto;right:-8px;translate:none}.face.n3 .side:last-child .brag::after{left:auto;right:22px;margin-left:0}
 @keyframes brag{0%{opacity:0;transform:translateY(6px) scale(.8)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-.digits{display:flex;flex-wrap:wrap;gap:6px;font:900 clamp(36px,7vw,78px)/1 'Playfair Display',Georgia,serif;padding:6px 4px;perspective:600px;cursor:pointer;border-radius:12px;width:fit-content;max-width:100%}
-.face.n3 .digits{font-size:clamp(28px,5.6vw,64px);gap:4px}
+.digits{display:flex;flex-wrap:nowrap;gap:.08em;font:900 clamp(36px,7vw,78px)/1 'Playfair Display',Georgia,serif;padding:6px 4px;perspective:600px;cursor:pointer;border-radius:12px;width:fit-content;max-width:100%}
+.face.n3 .digits{font-size:clamp(28px,5.6vw,64px)}
+.digits .d,.digits .c{flex:none}
 .side.r .digits{justify-content:flex-end}.side.c .digits{justify-content:center}
 .digits .d{position:relative;width:.92em;height:1.3em;border-radius:.12em;box-shadow:0 .06em .14em rgb(0 0 0/.35);transform-style:preserve-3d;transform:rotate(var(--r,0deg));transition:transform .5s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}.digits .d:nth-child(odd){--r:-3deg}.digits .d:nth-child(even){--r:2.5deg}
 .digits .d:hover:not(.fl){transform:translateY(-.14em) rotate(0deg) scale(1.06);box-shadow:0 .16em .3em rgb(0 0 0/.4)}
@@ -340,6 +341,12 @@ function draw(){
   geo={L,bw,T,ih,rows,y,line,n};svg.innerHTML=o+`<line id="guide" x1="0" x2="0" y1="${T}" y2="${T+ih}" stroke="var(--brass)" stroke-width="1.5" stroke-dasharray="3 4" opacity="0"/>`}
 new ResizeObserver(draw).observe(svg);
 
+// keep every total on one line: if a total is too wide for its side, shrink all the totals together
+function fitDigits(){const els=[...document.querySelectorAll('#face .digits')];if(!els.length)return;
+  els.forEach(el=>el.style.fontSize='');let k=1;
+  els.forEach(el=>{const room=el.parentElement.clientWidth-(els.length>2?10:16),need=el.scrollWidth;if(need>room&&room>0)k=Math.min(k,room/need)});
+  if(k<1){const fs=parseFloat(getComputedStyle(els[0]).fontSize);els.forEach(el=>el.style.fontSize=Math.max(14,Math.floor(fs*k*.98))+'px')}}
+addEventListener('resize',fitDigits);if(document.fonts)document.fonts.ready.then(fitDigits);
 function digits(el,n){el.innerHTML=[...fmt(n)].map(c=>/[0-9]/.test(c)?`<span class="d"><span class="f">${c}</span><span class="bk"></span></span>`:`<span class="c">${esc(c)}</span>`).join('');el.setAttribute('aria-label',fmt(n)+' points. Press to flip the cards')}
 function byHand(l){const pos=new Map(state.entries.map((e,i)=>[e.id,i]));return[...l].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.t||0)-(b.t||0))||(pos.get(a.id)-pos.get(b.id)))}
 function loggedAt(e){if(!e.t)return'';const t=new Date(e.t);if(key(t)!==e.d)return'';return`<span class="tm">${t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>`}
@@ -358,6 +365,7 @@ function render(){
     $('#psel').innerHTML=opts.join('')}}
   // face-off
   names.forEach((_,i)=>{digits($('#d'+i),t.p[i]);$('#w'+i).textContent=`${t.w[i]} hand${t.w[i]===1?'':'s'} won`+(t.ties&&np===2?` · ${t.ties} tie${t.ties===1?'':'s'}`:'')});
+  fitDigits();
   const rk=ranking(t),lead=!list.length||t.p[rk[0]]===t.p[rk[1]]?-1:rk[0];
   names.forEach((_,i)=>{$('#c'+i).hidden=i!==lead});
   const diff=lead<0?0:Math.abs(t.p[rk[1]]-t.p[lead]);
