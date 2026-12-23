@@ -312,7 +312,7 @@ function build(){
     $('#c'+i).onclick=e=>crownCheer(e.currentTarget,i)});
   if($('#vs'))$('#vs').onclick=()=>{const v=$('#vs');v.classList.remove('spin');void v.offsetWidth;v.classList.add('spin');$$('#face .d').forEach((x,i)=>flip(x,i*90))};
   $('#scores').style.setProperty('--n',n);
-  $('#scores').innerHTML=names.map((nm,i)=>`<label class="p${i}"><span>${esc(nm)} <span style="color:${P[i].css}">${P[i].s}</span></span><input id="in${i}" type="number" step="any" inputmode="decimal" placeholder="0"></label>`).join('');
+  $('#scores').innerHTML=names.map((nm,i)=>`<label class="p${i}"><span>${esc(nm)} <span style="color:${P[i].css}">${P[i].s}</span></span><input id="in${i}" class="pts" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0" aria-label="${esc(nm)}’s points, whole number, 0 or more"></label>`).join('');
   $('#thead').innerHTML='<th>Date</th>'+names.map((nm,i)=>`<th class="num"><span class="ls" style="color:${P[i].css}">${P[i].s}</span>${esc(nm)}</th>`).join('')+'<th>Winner</th><th><span hidden>Actions</span></th>';
   $('#bname').textContent=board.name;document.title=`${board.name} · Rummy · Adda`;
   $('#playlink').href='play.html?b='+encodeURIComponent(BID);
@@ -462,10 +462,19 @@ function confetti(el,cols){if(matchMedia('(prefers-reduced-motion: reduce)').mat
 
 // form
 const inD=$('#in-d');inD.value=key(today());
+// score boxes: typed digits only (0 or more, whole numbers). No minus, no decimals, no pasting or dropping text in.
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!t.classList||!t.classList.contains('pts'))return;
+  if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop'||e.inputType==='insertReplacementText'){e.preventDefault();toast('Type the score in, pasting isn’t allowed');return}
+  if(e.inputType.startsWith('insert')&&e.data!=null&&!/^[0-9]+$/.test(e.data)){e.preventDefault();toast('Scores are whole numbers, 0 or more')}},true);
+['paste','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.classList&&e.target.classList.contains('pts')){e.preventDefault();toast('Type the score in, pasting isn’t allowed')}},true));
+// backstop for anything that slips past (autofill, older browsers): keep only the digits
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('pts')&&/[^0-9]/.test(t.value))t.value=t.value.replace(/[^0-9]/g,'')},true);
 const ins=()=>N().map((_,i)=>$('#in'+i));
 function endEdit(){ui.edit=null;$('#ftitle').textContent='Log a hand';$('#submit').textContent='Log hand';$('#cancel').hidden=true}
 $('#f').addEventListener('submit',ev=>{ev.preventDefault();
-  const fields=ins(),s=fields.map(x=>Number(x.value||0)),d=inD.value;
+  const fields=ins(),bad=fields.find(x=>!/^[0-9]*$/.test(x.value));
+  if(bad){toast('Scores are whole numbers, 0 or more');bad.focus();return}
+  const s=fields.map(x=>Number(x.value||0)),d=inD.value;
   if(fields.every(x=>x.value==='')){const f=$('#f');f.classList.remove('nope');void f.offsetWidth;f.classList.add('nope');toast('Add a score for at least one player');fields[0].focus();return}
   if(!d||!s.every(isFinite))return;
   const e0={d,s},w=win(e0),names=N();
