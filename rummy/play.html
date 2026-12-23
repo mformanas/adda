@@ -255,15 +255,20 @@ async function load(){
     if(!j.ok){if(j.error==='bad_key'){badKey();toast('That passcode didn’t work')}return}
     const first=!loaded;loaded=true;
     if(first||j.ver!==ver){const prev=G;G=j.game&&Array.isArray(j.game.hands)?j.game:null;ver=j.ver;announce(prev,G);render()}
+    if(dismissed.size)setTimeout(syncDismissed,0);
     $('#sync').textContent='Connected';
   }catch(e){$('#sync').textContent='Slow connection, still trying…';if(!loaded)render()}
   finally{loading=false}}
+// two copies of the messages: keep every message from both, and a message is gone if either copy says so
+function mergeChat(a,b){const m=new Map();(a||[]).forEach(x=>m.set(x.id,{...x}));
+  (b||[]).forEach(x=>{const y=m.get(x.id);if(!y)m.set(x.id,{...x});else if(x.gone&&!y.gone){y.gone=true;y.by=x.by}});
+  return[...m.values()].sort((x,y)=>(x.t||0)-(y.t||0)).slice(-20)}
 async function save(nextG,quiet,retried){
   if(needKey())return false;busy=true;const prev=G;G=nextG;render();
   try{const j=await post({action:'game_put',game:nextG,ver});busy=false;
     if(j.ok){ver=j.ver;G=j.game;announce(prev,G);render();return true}
     if(j.error==='conflict'){const strip=x=>JSON.stringify({...(x||{}),chat:null});
-      if(j.game&&prev&&strip(j.game)===strip(prev)&&!retried){ver=j.ver;G=prev;return save({...nextG,chat:j.game.chat},quiet,true)}
+      if(j.game&&prev&&strip(j.game)===strip(prev)&&!retried){ver=j.ver;G=prev;return save({...nextG,chat:mergeChat(j.game.chat,nextG.chat)},quiet,true)}
       G=j.game;ver=j.ver;render();if(!quiet)toast('Someone else moved first, here’s the latest table');return false}
     if(j.error==='bad_key')badKey();
     G=prev;render();toast('Couldn’t save that move');return false
@@ -427,7 +432,8 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 // ---- cute messages ----
 const LINES=["Shuffle harder, I dare you ♠", "Is that a run or a cry for help?", "I can smell your leftover cards from here", "Take your time… I’m only aging", "That discard? Bold. Wrong, but bold.", "Rummy is coming. Brace yourself", "You look cute when you’re losing", "Thanks for the card, very generous of you", "Plot twist incoming…", "Are you counting cards or sheep?", "I’d let you win, but where’s the fun in that?", "Good game! Same time tomorrow?", "Rematch? Loser makes the tea", "Your poker face needs work"];
 // A tease stays on screen until someone else taps it away. Until then its sender can't send another.
-const openMsg=p=>{const ch=(G&&G.chat)||[];for(let i=ch.length-1;i>=0;i--)if(ch[i].p===p)return ch[i].gone?null:ch[i];return null};
+const dismissed=new Set(ls.get('rm-dismissed-'+BID,[]));
+const openMsg=p=>{const ch=(G&&G.chat)||[];for(let i=ch.length-1;i>=0;i--)if(ch[i].p===p)return ch[i].gone||dismissed.has(ch[i].id)?null:ch[i];return null};
 const shownMsgs=new Set();
 const otherNames=()=>others().map(i=>names[i]||'them');
 function showBubble(el,m,mine){if(!el)return;
@@ -441,9 +447,18 @@ function renderChat(){if(me==null||!G)return;
   names.forEach((_,p)=>{if(p!==me)showBubble($('#say'+p),openMsg(p),false)});
   const mine=openMsg(me);showBubble($('#mesay'),mine,true);
   const b=$('#say');if(b){b.classList.toggle('wait',!!mine);b.setAttribute('aria-label',mine?'Your last tease hasn’t been seen yet':'Send a message')}}
-async function dismissMsg(id){for(let k=0;k<3;k++){const g=clone(G);const m=(g.chat||[]).find(x=>x.id===id);if(!m||m.gone)return;
-  m.gone=true;m.by=me;if(await save(g,true))return;await new Promise(r=>setTimeout(r,400))}toast('Couldn’t dismiss that, try again')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-dismiss]');if(b){b.disabled=true;dismissMsg(b.dataset.dismiss)}});
+function dismissMsg(id){dismissed.add(id);ls.set('rm-dismissed-'+BID,[...dismissed]);renderChat();syncDismissed()}
+// push dismissals to the sheet; retried after a failed save, a conflict, or the next time the table loads
+let syncing=false;
+async function syncDismissed(){if(syncing)return;syncing=true;
+  try{for(let k=0;k<10;k++){
+      const pending=((G&&G.chat)||[]).filter(m=>dismissed.has(m.id)&&!m.gone);
+      if(!pending.length){const ids=new Set(((G&&G.chat)||[]).map(m=>m.id));[...dismissed].forEach(id=>{if(!ids.has(id))dismissed.delete(id)});ls.set('rm-dismissed-'+BID,[...dismissed]);return}
+      if(busy||needKey()){await new Promise(r=>setTimeout(r,700));continue}
+      const g=clone(G);g.chat.forEach(m=>{if(dismissed.has(m.id)&&!m.gone){m.gone=true;m.by=me}});
+      if(await save(g,true))continue;await new Promise(r=>setTimeout(r,1500))}}
+  finally{syncing=false}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dismiss]');if(b)dismissMsg(b.dataset.dismiss)});
 function sparkle(el){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect();
   for(let i=0;i<8;i++){const s=document.createElement('i');s.className='bit';s.textContent='✦';s.style.color=Math.random()<.5?'#ffd75e':'#fbf8f0';s.style.fontSize=(10+Math.random()*10)+'px';s.style.left=(r.left+r.width*Math.random())+'px';s.style.top=(r.top+r.height/2)+'px';document.body.appendChild(s);
     s.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${(Math.random()-.5)*60}px),calc(-50% - ${50+Math.random()*50}px)) scale(1.1)`,opacity:0}],{duration:1100+Math.random()*500,easing:'ease-out'}).onfinish=()=>s.remove()}}

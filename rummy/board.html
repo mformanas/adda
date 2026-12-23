@@ -119,7 +119,8 @@ h2{font:700 24px/1.1 'Playfair Display',Georgia,serif}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);align-items:center}
 .ctl{display:flex;flex-wrap:nowrap;gap:6px;flex:1 1 100%}.ctl #ctype{order:2;margin-left:auto;flex:none}@media(max-width:420px){.ctl #cmode button{font-size:13px;padding:0 5px}.ctl #ctype button{padding:0 5px}.ctl #ctype svg{width:18px;height:18px}}.card>.hrow:has(.ctl){padding-right:0}.ctl #cmode{flex:0 1 auto;min-width:0}.ctl #cmode button{flex:1 1 auto;padding:0 6px;white-space:nowrap}.ctl #ctype button{padding:0 9px;display:grid;place-items:center}
 .hstats{margin-top:10px}.hst{width:100%;border-collapse:collapse;font-size:14px;background:light-dark(#f4f1e6,#163524);border:1px solid var(--frame);border-radius:12px;overflow:hidden}
-.hst{table-layout:fixed}.hst th,.hst td{padding:7px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hst th[scope=row],.hst thead th:first-child{width:34%}.hst thead th{font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--frame);white-space:normal;overflow:visible;vertical-align:bottom;line-height:1.2}
+.hst{table-layout:fixed}.hst th,.hst td{padding:7px 8px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hst th[scope=row],.hst thead th:first-child{width:28%}
+@media(max-width:400px){.hst{table-layout:auto}.hst th[scope=row],.hst thead th:first-child{width:auto}.hst th,.hst td{padding:6px 5px}.hst td{font-size:15px}.hst thead th{font-size:11px}.hst th[scope=row]{padding-left:8px}}.hst thead th{font-size:12px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--frame);white-space:normal;overflow:visible;vertical-align:bottom;line-height:1.2}
 .hst th[scope=row]{text-align:left;font-weight:700;color:var(--ink)}.hst td{font:700 16px 'Playfair Display',Georgia,serif;color:var(--ink);vertical-align:top}.hst td small{display:block;font:500 11px Rubik,sans-serif;color:var(--mut);margin-top:2px}
 .hst tbody tr+tr th,.hst tbody tr+tr td{border-top:1px solid var(--frame)}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ls{font:700 16px/1 Georgia,serif;margin-right:5px}.badge .ls{font-size:18px}
@@ -357,6 +358,11 @@ function digits(el,n){el.innerHTML=[...fmt(n)].map(c=>/[0-9]/.test(c)?`<span cla
 function streaks(l){const n=NP(),best=Array(n).fill(0),span=Array(n).fill(null);let who=-1,run=0,from=null;
   byHand(l).forEach(e=>{const w=win(e);if(w<0){who=-1;run=0;return}if(w===who)run++;else{run=1;from=e.d}who=w;if(run>best[w]){best[w]=run;span[w]=[from,e.d]}});
   return{who,run,best,span}}
+// biggest lead each player ever held, by running total after each hand (lowest total leads in Rummy)
+function maxLeads(l){const n=NP(),tot=Array(n).fill(0),best=Array(n).fill(0),at=Array(n).fill(null),low=board?board.lowWins!==false:true;
+  byHand(l).forEach(e=>{for(let i=0;i<n;i++)tot[i]+=e.s[i]||0;
+    for(let i=0;i<n;i++){const rest=tot.filter((_,j)=>j!==i),lead=low?Math.min(...rest)-tot[i]:tot[i]-Math.max(...rest);if(lead>best[i]){best[i]=lead;at[i]=e.d}}});
+  return{best,at}}
 function byHand(l){const pos=new Map(state.entries.map((e,i)=>[e.id,i]));return[...l].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.t||0)-(b.t||0))||(pos.get(a.id)-pos.get(b.id)))}
 function loggedAt(e){if(!e.t)return'';const t=new Date(e.t);if(key(t)!==e.d)return'';return`<span class="tm">${t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</span>`}
 const winBadge=w=>w<0?`<span class="badge">${N().map((_,i)=>`<span class="ls" style="color:${P[i].css}">${P[i].s}</span>`).join('')}Tie</span>`:`<span class="badge"><span class="ls" style="color:${P[w].css}">${P[w].s}</span>${esc(N()[w])}</span>`;
@@ -393,10 +399,10 @@ function render(){
   const by=ui.view==='year'?'month':ui.view==='all'?(chart.bk[0]&&/^\d{4}$/.test(chart.bk[0].l)?'year':'month'):'day';
   $('#ctitle').textContent=ui.mode==='hand'?'Points per hand':(ui.mode==='pts'?'Points':'Hands won')+' by '+by;
   {const hs=$('#hstats');hs.hidden=ui.mode!=='hand'||!list.length;if(!hs.hidden){const hl=byHand(list);
-    const sk=streaks(list),md=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'}),when=sp=>sp?(sp[0]===sp[1]?md(sp[0]):md(sp[0])+' – '+md(sp[1])):'';
+    const ml=maxLeads(list),sk=streaks(list),md=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric'}),when=sp=>sp?(sp[0]===sp[1]?md(sp[0]):md(sp[0])+' – '+md(sp[1])):'';
     const rows=names.map((nm,j)=>{const vals=hl.map(e=>e.s[j]||0),mx=Math.max(...vals),at=hl[vals.indexOf(mx)],avg=vals.reduce((a,v)=>a+v,0)/vals.length;
-      return`<tr><th scope="row"><span class="ls" style="color:${P[j].css}">${P[j].s}</span> ${esc(nm)}</th><td>${fmt(Math.round(avg*10)/10)}</td><td title="${mx>0?esc(md(at.d)):''}">${fmt(mx)}</td><td title="${sk.best[j]>1?esc(when(sk.span[j])):''}">${sk.best[j]}</td></tr>`}).join('');
-    hs.innerHTML=`<table class="hst"><thead><tr><th scope="col"><span class="vh">Player</span></th><th scope="col">Average</th><th scope="col">Highest</th><th scope="col">Best streak</th></tr></thead><tbody>${rows}</tbody></table>`}}
+      return`<tr><th scope="row"><span class="ls" style="color:${P[j].css}">${P[j].s}</span> ${esc(nm)}</th><td>${fmt(Math.round(avg*10)/10)}</td><td title="${mx>0?esc(md(at.d)):''}">${fmt(mx)}</td><td title="${sk.best[j]>1?esc(when(sk.span[j])):''}">${sk.best[j]}</td><td title="${ml.at[j]?esc(md(ml.at[j])):''}">${ml.best[j]?fmt(ml.best[j]):'–'}</td></tr>`}).join('');
+    hs.innerHTML=`<table class="hst"><thead><tr><th scope="col"><span class="vh">Player</span></th><th scope="col">Average</th><th scope="col">Highest</th><th scope="col">Best streak</th><th scope="col">Max lead</th></tr></thead><tbody>${rows}</tbody></table>`}}
   $('#legend').hidden=ui.mode==='hand'&&list.length>0;   // the stats table already names each player
   $('#legend').innerHTML=names.map((nm,i)=>`<span><span class="ls" style="color:${P[i].css}">${P[i].s}</span>${esc(nm)}</span>`).join('');
   draw();
