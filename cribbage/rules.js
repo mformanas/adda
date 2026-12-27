@@ -24,7 +24,7 @@
     <li><b>Fill the crib.</b> Throw two cards each, or one each with 3 players. The crib is an extra hand for the dealer.</li>
     <li><b>Turn up the starter.</b> One card that counts in every hand.</li>
     <li><b>Lay cards.</b> Starting left of the dealer, take turns laying a card and adding up, never past 31. If you can’t play, say “go”. After 31 or a go, start again from 0.</li>
-    <li><b>Count hands.</b> Left of the dealer counts first, the dealer last, then the crib. The order matters near 121.</li>
+    <li><b>Count hands.</b> Left of the dealer counts first, the dealer last, then the crib. The order matters near 121. On phones you count your own, and someone else checks it.</li>
     <li><b>Skunks.</b> Lose with under 91 and you’re skunked, under 61 is a double skunk. The scoreboard counts who skunked whom.</li>
     <li><b>Pass the deal.</b> The next player deals, until someone reaches 121.</li></ul></div></div>
   <footer><button class="btn go" data-rclose>Got it</button></footer></div></div>`);
