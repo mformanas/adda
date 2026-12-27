@@ -27,7 +27,8 @@
 .keys button{min-height:52px;border:0;border-radius:14px;background:#fff;box-shadow:0 3px 0 #c3d2ea,0 0 0 1.500px var(--line);font:700 22px/1 var(--disp)}.keys button:active{transform:translateY(3px);box-shadow:0 0 0 1.500px var(--line)}
 .oth{display:flex;gap:8px}.oth input{flex:1}
 .log{padding:14px 16px}.log h2{font-size:18px;display:flex;align-items:center;justify-content:space-between;min-height:40px}.log .btn{min-height:40px;font-size:15px;padding:0 15px}
-.log ol{list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:24px minmax(0,1fr) 48px 48px;gap:8px;align-items:center;padding:7px 0;border-top:2px solid #e8eef8;font-weight:600}.log li .fruit{width:24px}.log li b,.log li i{text-align:right;font:700 17px var(--disp)}.log li i{color:var(--mut)}
+.log ol{list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:24px minmax(0,1fr) 42px 42px 44px;gap:6px;align-items:center;padding:1px 0;border-top:2px solid #e8eef8;font-weight:600}.log li .fruit{width:24px}.log li b,.log li i{text-align:right;font:700 17px var(--disp)}.log li i{color:var(--mut)}
+.log li button{border:0;background:none;width:44px;height:44px;border-radius:12px;color:var(--mut);font-size:16px}.log li button:hover{color:#b3262d;background:#ffe9e8}
 .log p{margin:6px 0 0;color:var(--mut)}
 .end{text-align:center}.end .fruit{width:84px;margin:0 auto 6px}.end .row{justify-content:center;margin-top:16px}
 </style>
@@ -57,12 +58,15 @@ function render(){if(!board)return;const{s,b}=totals(),n=N();$('#ttl').textConte
     $('#peg'+p).animate(f,{duration:Math.min(2200,220+(to-from)*130),easing:'linear'})});shown=s;
   $('#ps').innerHTML=n.map((m,i)=>`<button class="p" data-p="${i}" aria-pressed="${i===who}" style="--t:${A.TINT[i]}">${A.fruit(i)}<span>${esc(m)}</span><b>${s[i]}</b></button>`).join('');
   $('#ask').textContent=`Add points for ${n[who]}`;
-  const rows=g.log.map((x,i)=>({...x,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}</span><b>+${x.n}</b><i>${x.t}</i></li>`).join('');
+  const rows=g.log.map((x,i)=>({...x,i,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}</span><b>+${x.n}</b><i>${x.t}</i><button data-rm="${x.i}" aria-label="Remove ${x.n} from ${esc(n[x.p])}">✕</button></li>`).join('');
   $('#none').hidden=rows.length>0;$('#undo').disabled=$('#reset').disabled=!rows.length;$('#reset').style.opacity=rows.length?1:.4;
   const w=won();$('#edlg').hidden=w<0;if(w>=0){const sk=Math.max(...s.map((x,i)=>i===w?0:C.skunk(x)));$('#ef').innerHTML=A.fruit(w);$('#et').textContent=n[w]+' won!';$('#ep').textContent=n.map((m,i)=>`${m} ${s[i]}`).join(', ')+(sk===2?'. A double skunk!':sk?'. Somebody got skunked!':'')}}
-function add(n){if(!board||won()>=0)return;if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);g.log.push({p:who,n});ls.set(CK,g);render();
+function add(n){if(!board||won()>=0)return;$('#toast').classList.remove('on');if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);g.log.push({p:who,n});ls.set(CK,g);render();
   const b=$(`.p[data-p="${who}"]`);if(!reduce())b.querySelector('.fruit').animate([{transform:'none'},{transform:'translateY(-16px) rotate(-14deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(won()>=0)burst($('#ef .fruit'),[A.fruit(who)],24)}
 function undo(){const x=g.log.pop();if(!x)return;who=x.p;ls.set(CK,g);render();toast(`Took back ${x.n} from ${N()[x.p]}`)}
+// take out any single entry; later totals and the pegs follow. The undo goes away once more points are added.
+$('#log').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const i=+b.dataset.rm,[x]=g.log.splice(i,1);if(!x)return;ls.set(CK,g);render();
+  toast(`Removed ${x.n} from ${N()[x.p]}`,'Undo',()=>{g.log.splice(i,0,x);ls.set(CK,g);render()})});
 $('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)add(+b.dataset.n)});
 $('#ps').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){who=+b.dataset.p;render()}});
 $('#on').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
