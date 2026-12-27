@@ -188,7 +188,7 @@ function lastLine(x,n){const you=x.p===me,nm=you?'You':n[x.p];
   if(x.w==='from the crib'||x.w==='in the hand')return''; // that was the hand before
   const say=w=>/^(pair|run)/.test(w)?'a '+w:w==='go'?'the go':w==='last card'?'the last card':w==='his heels'?'turning up a Jack':w;
   return`${nm} got ${x.pts} for ${x.w.split(' + ').map(say).join(' and ')}`}
-function drawMe(mine,counting,cnt,who){const n=N(),h=myHand(),T=C.throwCount(n.length),go=$('#go');let a='',b='',btn='',on=false;
+function drawMe(mine,counting,cnt,who){freshCount();const n=N(),h=myHand(),T=C.throwCount(n.length),go=$('#go');let a='',b='',btn='',on=false;
   setH($('#mine'),`${A.fruit(me)}<span class="nm">${esc(n[me])}</span><span class="sc">${G.score[me]}</span>${G.dealer===me?A.basket():''}${!counting&&(G.hands[me]||[]).length>1?`<button class="tease" id="sort" aria-label="Arrange my cards">${sortBy()==='rank'?'Sort by suit':'Sort 1 to K'}</button>`:''}<button class="tease" id="tease">Tease</button>`);$('#mine').classList.toggle('on',mine);$('#mine').style.setProperty('--c',A.HEX[me]);
   const last=G.log[G.log.length-1];
   if(G.phase==='throw'){
@@ -228,7 +228,9 @@ function drawShows(){const n=N(),w=C.counting(G),box=$('#shows');
 // tap a card to lift it while working out a count
 $('#shows').addEventListener('click',e=>{const cd=e.target.closest('.sh .card');if(cd){cd.classList.toggle('up');return}const hd=e.target.closest('.sh header');if(hd)hd.parentNode.classList.toggle('shut')});
 // my own count: taps add up here on this phone until I say it out loud
-function drawPad(who){const k=G.id+'-'+G.hand+'-'+(G.show?G.show.step:''),el=$('#cnt'),mine=G.phase==='show'&&who&&who.p===me&&!G.show.claim;if(mcFor!==k){mcFor=k;mc=[]}el.hidden=!mine;if(!mine)return;
+// every hand and crib starts from an empty count; this has to run before anything shows the total
+function freshCount(){const k=G.id+'-'+G.hand+'-'+(G.show?G.show.step:'');if(mcFor!==k){mcFor=k;mc=[]}}
+function drawPad(who){const el=$('#cnt'),mine=G.phase==='show'&&who&&who.p===me&&!G.show.claim;el.hidden=!mine;if(!mine)return;
   const t=mc.reduce((x,y)=>x+y,0);setH(el,`<div class="tal"><div><b>${t}</b><small>${mc.length>1?mc.join(' + '):mc.length?'keep tapping to add more':'every tap adds to your total'}</small></div><button id="bk1" aria-label="Take back the last number" ${mc.length?'':'disabled'}>⌫</button></div><div class="nums">${[1,2,3,4,5,6,8,9,10,12].map(x=>`<button data-n="${x}" aria-label="Add ${x}"><i>+</i>${x}</button>`).join('')}</div>`)}
 $('#cnt').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){const x=+b.dataset.n;
     if(mc.reduce((q,y)=>q+y,0)+x>C.MAX_HAND){toast(`${C.MAX_HAND} is the most a hand can score. Have another look`);if(!reduce())$('#cnt .tal').animate([0,-7,6,-4,3,0].map(q=>({transform:`translateX(${q}px)`})),{duration:380});return}
