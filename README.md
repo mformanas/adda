@@ -82,7 +82,7 @@ Tap **Play a game** on a dashboard. Each player opens it on their own phone and 
 ## Playing Cribbage on your phones
 
 - 2 players: 6 cards each, throw 2 into the crib. 3 players: 5 cards each plus 1 dealt to the crib, throw 1. First to 121.
-- "Go" and the points while laying cards are automatic. Hands and the crib are counted by their owner: tap the numbers, say the count, and another player has to agree before the pegs move. After a disagreement either side can ask Adda to count it. The dealer counts last, then the crib.
+- "Go" and the points while laying cards are automatic. Hands and the crib are counted by their owner: tap the numbers, say the count, and another player has to agree before the pegs move. After a disagreement either side can ask Adda to count it, and after a third one Adda counts it by itself. The dealer counts last, then the crib.
 - When someone reaches 121, the winning phone saves the game by itself. It's one row in **Scores** with each player's final peg score (the winner has 121) and a note such as `played on phones · 9 deals`.
 - Losing with under 91 is a skunk, under 61 a double skunk. Both are worked out from the scores, so they aren't stored.
 - **Switching it on:** the live Apps Script needs the `cribbage` line in `GAMES` (see `apps-script/Code.gs`). Add that one line in the Apps Script editor, keep your own `PASSCODE`, then **Deploy → Manage deployments → pencil → New version → Deploy**.

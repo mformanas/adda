@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=2">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=3"></script>
+<script src="cribbage.js?v=4"></script>
 <script src="art.js?v=2"></script>
 <script src="common.js?v=2"></script>
 <style>
@@ -38,16 +38,17 @@
 .hand{display:flex;justify-content:center;align-items:flex-end;padding:20px 0 12px;min-height:118px}
 .hand .card{--cw:min(19vw,82px);margin-left:var(--ov,0px);transition:transform .2s var(--spring),opacity .2s;transform:translateY(var(--y,0)) rotate(var(--r,0deg))}
 .hand .card:first-child{margin-left:0}.hand .card.sel{--y:-18px;box-shadow:0 0 0 3px var(--ink),0 8px 14px rgb(34 49 92/.25)}.hand .card.no{opacity:.42}
+.hand .card{touch-action:none;transition:transform .2s var(--spring),translate .18s,opacity .2s}.hand .card.drag{transition:none;z-index:6;cursor:grabbing;box-shadow:0 0 0 3px var(--ink),0 14px 22px rgb(34 49 92/.35)}
 .hand .card.deal{animation:dl .45s var(--spring) backwards;animation-delay:calc(var(--i)*60ms)}@keyframes dl{from{transform:translateY(-190px) rotate(-30deg) scale(.5);opacity:0}}
 .act{display:grid}.act .btn{min-height:54px;font-size:19px}
-.tease{margin-left:auto;border:0;background:#fff;border-radius:12px;min-height:40px;padding:0 13px;font-weight:700;font-size:14px;box-shadow:0 0 0 2px var(--line)}
+.tease+.tease{margin-left:0!important}.tease{margin-left:auto;white-space:nowrap;border:0;background:#fff;border-radius:12px;min-height:40px;padding:0 13px;font-weight:700;font-size:14px;box-shadow:0 0 0 2px var(--line)}
 .bub{position:absolute;z-index:8;left:14px;top:calc(100% - 2px);max-width:240px;padding:9px 13px;border:0;border-radius:14px;background:var(--ink);color:#fff;text-align:left;font:600 15px/1.3 var(--txt);animation:pop .35s var(--spring)}
 .bub::before{content:'';position:absolute;left:16px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:var(--ink)}
 .o2 .pp:last-child .bub{left:auto;right:0}.o2 .pp:last-child .bub::before{left:auto;right:30px}
 .pt{position:fixed;z-index:30;pointer-events:none;padding:7px 13px;border-radius:20px;background:var(--c);color:var(--tc,#fff);font:700 18px/1.1 var(--disp);box-shadow:0 0 0 3px #fff,0 6px 14px rgb(34 49 92/.3);white-space:nowrap}
 /* counting hands */
 .tal{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;min-height:48px;margin:6px 0 7px;padding-left:14px;border-radius:13px;background:#fff;box-shadow:0 0 0 2px var(--line)}.tal b{font:700 23px/1.1 var(--disp)}.tal small{color:var(--mut);font-weight:600;font-size:14px;margin-left:8px}.tal button{border:0;background:none;height:48px;font-size:21px;padding:0}.tal button:disabled{opacity:.3}
-.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}.nums button{min-height:44px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #c3d2ea,0 0 0 1.500px var(--line);font:700 19px/1 var(--disp)}.nums button:active{transform:translateY(3px);box-shadow:0 0 0 1.500px var(--line)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}.nums button{min-height:44px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #c3d2ea,0 0 0 1.500px var(--line);font:700 19px/1 var(--disp)}.nums i{font-style:normal;color:var(--mut);font-size:.8em;margin-right:1px}.nums button:active{transform:translateY(3px);box-shadow:0 0 0 1.500px var(--line)}
 .act.two{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px}.act .btn{padding:0 10px}#no{font-size:16px}
 .sh .prt{color:var(--mut);font-weight:600;font-size:15px}.sh .card{cursor:pointer}
 .shows{flex:1;display:grid;align-content:start;gap:9px;margin:12px 0 8px}
@@ -132,8 +133,9 @@ async function act(a){if(busy||needKey())return false;if(G)a={id:G.id,p:me,...a}
 function take(g,first){const prev=G;G=valid(g);if(!G){render();return}
   const fresh=first||!prev||prev.id!==G.id;if(fresh){seenK=fresh&&!first?0:G.logk;pegAt=G.score.slice();sel=[];if(first){seenCards=new Set(G.seqs.flat().map(x=>x.c));if(G.status==='done')endFor=G.id}}
   sel=sel.filter(c=>G.hands[me]&&G.hands[me].includes(c));
+  {const a=prev&&prev.id===G.id&&prev.show?prev.show.done.length:0,l=G.show&&G.show.done.slice(-1)[0];if(!first&&l&&l.settled==='auto'&&G.show.done.length>a&&prev&&prev.show)toast(`No agreement after ${C.MAX_NOS+1} tries, so Adda counted it: ${l.total}`)}
   const news=G.log.filter(x=>x.k>seenK);seenK=G.logk;render();
-  news.forEach((x,i)=>setTimeout(()=>pointPop(x),i*750));movePegs();
+  news.forEach((x,i)=>setTimeout(()=>pointPop(x),i*750));movePegs();if(!$('#edlg').hidden)drawSave();
   if(G.status==='done'&&endFor!==G.id){endFor=G.id;setTimeout(endScreen,news.length*600+900)}}
 function pointPop(x){if(x.p===me&&/^counts /.test(x.w))return;const el=x.p===me?$('#mine'):$(`#others [data-p="${x.p}"]`);if(!el)return;const q=el.getBoundingClientRect(),s=document.createElement('div');s.className='pt';s.style.setProperty('--c',x.pts?A.HEX[x.p]:'#22315c');s.style.setProperty('--tc',x.pts?tc(x.p):'#fff');
   s.textContent=x.pts?`+${x.pts} ${x.w}`:x.w==='go'?`${x.p===me?'You say':N()[x.p]+' says'} go`:x.w==='nothing'?'Nothing. Not a crumb':x.w==='empty crib'?'The basket’s empty':x.w;
@@ -149,6 +151,7 @@ function movePegs(){const n=N().length;G.score.forEach((to,p)=>{const from=pegAt
 const LOAD=['Laying out the blanket…','Whittling the pegs…','Shooing the skunk…','Packing the basket…','Counting to fifteen…'];$('#wt').textContent=pick(LOAD);
 function show(id){['wait','pick','lobby','table'].forEach(x=>$('#'+x).hidden=x!==id);$('#ng').hidden=id!=='table'}
 function render(){
+  if(drag&&drag.on)return; // don't redraw the cards out from under a finger
   $('#ttl').textContent=board?board.name:'Cribbage';
   if(missing||!API){show('wait');$('#wt').textContent=missing?'This board isn’t set up':'The Google Sheet isn’t connected';$('#wp').innerHTML='<a href="./" style="color:inherit">See all cribbage boards</a>';return}
   if(!names.length)return show('wait');
@@ -170,8 +173,15 @@ function render(){
     const seq=G.seqs[i],k=seq.length;
     setH($('#pile'),k?`<div class="cards${old?' old':''}">${seq.map(x=>{const isNew=!seenCards.has(x.c);seenCards.add(x.c);return A.card(x.c,{cls:isNew?'in':'',style:`--c:${A.HEX[x.p]};--fy:${x.p===me?90:-70}px;${k>5?`margin-left:-${k>7?36:32}px;`:''}`})}).join('')}</div><span class="cnt${!old&&(cnt===15||cnt===31)?' hot':''}">${old?'New count: 0':`${cnt} of 31`}</span>`:G.phase==='throw'?'':'<span class="cnt">0 of 31</span>');}
   drawMe(turnOf(me),counting,cnt,who)}
-function drawMe(mine,counting,cnt,who){const n=N(),h=G.hands[me]||[],T=C.throwCount(n.length),go=$('#go');let a='',b='',btn='',on=false;
-  setH($('#mine'),`${A.fruit(me)}<span class="nm">${esc(n[me])}</span><span class="sc">${G.score[me]}</span>${G.dealer===me?A.basket():''}<button class="tease" id="tease">Tease</button>`);$('#mine').classList.toggle('on',mine);$('#mine').style.setProperty('--c',A.HEX[me]);
+// the order of my cards is mine alone: sorted with the button or dragged about, remembered on this phone for this hand
+const ordKey=()=>`cb-ord-${BID}`,ordId=()=>G.id+'-'+G.hand,SU='SHCD';
+const byRank=(a,b)=>C.rank(a)-C.rank(b)||SU.indexOf(C.suit(a))-SU.indexOf(C.suit(b)),bySuit=(a,b)=>SU.indexOf(C.suit(a))-SU.indexOf(C.suit(b))||C.rank(a)-C.rank(b);
+function myHand(){const h=G.hands[me]||[],o=ls.get(ordKey(),null);if(!o||o.id!==ordId())return h;return o.c.filter(c=>h.includes(c)).concat(h.filter(c=>!o.c.includes(c)))}
+function setOrder(c){ls.set(ordKey(),{id:ordId(),c})}
+const sortBy=()=>{const h=myHand(),same=f=>h.slice().sort(f).join()===h.join();return same(byRank)?'rank':same(bySuit)?'suit':''};
+function sortHand(){setOrder(myHand().slice().sort(sortBy()==='rank'?bySuit:byRank));render();if(!reduce())document.querySelectorAll('#hand .card').forEach((c,i)=>c.animate([{translate:'0 -16px'},{translate:'0 0'}],{duration:330,delay:i*35,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'backwards'}))}
+function drawMe(mine,counting,cnt,who){const n=N(),h=myHand(),T=C.throwCount(n.length),go=$('#go');let a='',b='',btn='',on=false;
+  setH($('#mine'),`${A.fruit(me)}<span class="nm">${esc(n[me])}</span><span class="sc">${G.score[me]}</span>${G.dealer===me?A.basket():''}${!counting&&(G.hands[me]||[]).length>1?`<button class="tease" id="sort" aria-label="Arrange my cards">${sortBy()==='rank'?'Sort by suit':'Sort 1 to K'}</button>`:''}<button class="tease" id="tease">Tease</button>`);$('#mine').classList.toggle('on',mine);$('#mine').style.setProperty('--c',A.HEX[me]);
   const last=G.log[G.log.length-1];
   if(G.phase==='throw'){
     if(!G.kept[me]){a=`Pick ${T===1?'a card':'two cards'} for ${G.dealer===me?'your':n[G.dealer]+'’s'} basket`;on=sel.length===T;btn=on?`Throw ${sel.map(C.label).join(' and ')} in`:T===1?'Pick 1 card':`Pick ${T-sel.length} more`;
@@ -188,7 +198,7 @@ function drawMe(mine,counting,cnt,who){const n=N(),h=G.hands[me]||[],T=C.throwCo
   let no='';
   if(G.phase==='show'&&who){const sh=G.show,cl=sh.claim,what=who.crib?'crib':'hand',nm=n[who.p],ot=n.filter((_,p)=>p!==me).join(' or ');
     if(who.p===me){if(cl){a=`You counted ${cl.n}`;b=`Waiting for ${ot} to check it`;btn='Waiting…';on=false;no='Change it'}
-      else{const t=mc.reduce((x,y)=>x+y,0);a=who.crib?'Count your crib':'Count your hand';b=sh.no?`${n[sh.no.p]} didn’t agree with ${sh.no.n}. Have another look`:'Tap the points as you find them';btn=t?`My count is ${t}`:'I’ve got nothing';on=true;if(sh.no)no='Let Adda count'}}
+      else{const t=mc.reduce((x,y)=>x+y,0);a=who.crib?'Count your crib':'Count your hand';b=sh.no?`${n[sh.no.p]} didn’t agree with ${sh.no.n}. Have another look`:'Add points one by one as you find them';btn=t?`My count is ${t}`:'I’ve got nothing';on=true;if(sh.no)no='Let Adda count'}}
     else if(cl){a=`${nm} counts ${cl.n}`;b=`Check the ${what}. Is it right?`;btn='Yes, that’s right';on=true;no='Not right'}
     else{a=`${nm} is counting ${who.crib?'the crib':'their hand'}`;b=sh.no?`Counting again after ${sh.no.n}`:'You’ll check it next';btn='Wait for it…';on=false;if(sh.no)no='Let Adda count'}}
   $('#no').hidden=!no;$('#no').textContent=no;$('#no').disabled=busy;$('#act').classList.toggle('two',!!no);drawPad(who);
@@ -211,7 +221,7 @@ function drawShows(){const n=N(),w=C.counting(G),box=$('#shows');
 $('#shows').addEventListener('click',e=>{const cd=e.target.closest('.sh .card');if(cd){cd.classList.toggle('up');return}const hd=e.target.closest('.sh header');if(hd)hd.parentNode.classList.toggle('shut')});
 // my own count: taps add up here on this phone until I say it out loud
 function drawPad(who){const k=G.id+'-'+G.hand+'-'+(G.show?G.show.step:''),el=$('#cnt'),mine=G.phase==='show'&&who&&who.p===me&&!G.show.claim;if(mcFor!==k){mcFor=k;mc=[]}el.hidden=!mine;if(!mine)return;
-  const t=mc.reduce((x,y)=>x+y,0);setH(el,`<div class="tal"><div><b>${t}</b>${mc.length>1?`<small>${mc.join(' + ')}</small>`:''}</div><button id="bk1" aria-label="Take back the last number" ${mc.length?'':'disabled'}>⌫</button></div><div class="nums">${[1,2,3,4,5,6,8,9,10,12].map(x=>`<button data-n="${x}" aria-label="Add ${x}">${x}</button>`).join('')}</div>`)}
+  const t=mc.reduce((x,y)=>x+y,0);setH(el,`<div class="tal"><div><b>${t}</b><small>${mc.length>1?mc.join(' + '):mc.length?'keep tapping to add more':'every tap adds to your total'}</small></div><button id="bk1" aria-label="Take back the last number" ${mc.length?'':'disabled'}>⌫</button></div><div class="nums">${[1,2,3,4,5,6,8,9,10,12].map(x=>`<button data-n="${x}" aria-label="Add ${x}"><i>+</i>${x}</button>`).join('')}</div>`)}
 $('#cnt').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){const x=+b.dataset.n;
     if(mc.reduce((q,y)=>q+y,0)+x>C.MAX_HAND){toast(`${C.MAX_HAND} is the most a hand can score. Have another look`);if(!reduce())$('#cnt .tal').animate([0,-7,6,-4,3,0].map(q=>({transform:`translateX(${q}px)`})),{duration:380});return}
     mc.push(x)}else if(e.target.closest('#bk1'))mc.pop();else return;render()});
@@ -235,7 +245,7 @@ function newGame(){$('#edlg').hidden=$('#ndlg').hidden=true;saveState='';act({t:
 // ---- taps ----
 const NOPE={turn:['Patience! It’s {o}’s turn','{o} is thinking. Shh','Paws off, not your turn','Have a sandwich while you wait'],big:['That goes over 31','Too big! Try a smaller one'],crib:['No peeking in the basket!','The basket stays shut until the end','Hands out of the basket'],peek:['Those are {o}’s cards!','Nice try, spy','Eyes on your own picnic']};
 function nope(el,kind,o){toast(pick(NOPE[kind]).replace('{o}',o||''));if(el&&!reduce())el.animate([0,-7,6,-4,3,0].map(x=>({translate:x+'px 0'})),{duration:400})}
-$('#hand').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+$('#hand').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||dragged)return;const c=b.dataset.c;
   if(G.phase==='throw'){if(G.kept[me])return nope(b,'turn',N().find((_,p)=>!G.kept[p]));const T=C.throwCount(N().length);sel=sel.includes(c)?sel.filter(x=>x!==c):sel.concat(c).slice(-T)}
   else if(G.phase==='play'){if(G.turn!==me)return nope(b,'turn',N()[G.turn]);if(C.val(c)+C.count(G)>31)return nope(b,'big');sel=sel[0]===c?[]:[c]}
   render()});
@@ -251,7 +261,18 @@ const LINES=['Fifteen two and the rest won’t do','I smell a skunk','That crib 
 $('#lines').innerHTML=LINES.map(l=>`<button type="button">${l}</button>`).join('');
 async function say(m){m=m.trim();if(!m)return;$('#sdlg').hidden=true;$('#sin').value='';const sid=Date.now().toString(36);for(let k=0;k<4;k++){if(await act({t:'say',sid,m}))return toast('Sent');await new Promise(r=>setTimeout(r,500))}toast('Couldn’t send that, try again')}
 $('#lines').addEventListener('click',e=>{const b=e.target.closest('button');if(b)say(b.textContent)});$('#sform').addEventListener('submit',e=>{e.preventDefault();say($('#sin').value)});
-$('#mine').addEventListener('click',e=>{if(e.target.closest('#tease'))$('#sdlg').hidden=false});
+$('#mine').addEventListener('click',e=>{if(e.target.closest('#tease'))$('#sdlg').hidden=false;else if(e.target.closest('#sort'))sortHand()});
+// drag a card sideways to move it
+let drag=null,dragged=false;
+$('#hand').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-c]');if(!el||e.button>0)return;const cs=[...document.querySelectorAll('#hand .card')],mid=cs.map(x=>{const q=x.getBoundingClientRect();return q.left+q.width/2});
+  drag={el,cs,mid,id:e.pointerId,x:e.clientX,y:e.clientY,from:cs.indexOf(el),to:cs.indexOf(el),step:mid.length>1?mid[1]-mid[0]:0,on:false}});
+$('#hand').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!d.on){if(Math.hypot(dx,dy)<9)return;d.on=true;try{d.el.setPointerCapture(e.pointerId)}catch(x){}d.el.classList.add('drag')}
+  d.el.style.translate=`${dx}px ${Math.min(0,dy)-14}px`;d.to=d.mid.filter((m,i)=>i!==d.from&&e.clientX>m).length;
+  d.cs.forEach((x,i)=>{if(x!==d.el)x.style.translate=(d.from<d.to&&i>d.from&&i<=d.to?-d.step:d.from>d.to&&i>=d.to&&i<d.from?d.step:0)+'px 0'})});
+function drop(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.on)return;dragged=true;setTimeout(()=>{dragged=false},60);
+  if(e.type==='pointerup'){const o=myHand().slice(),[c]=o.splice(d.from,1);o.splice(d.to,0,c);setOrder(o)}$('#hand').__h=null;render()}
+$('#hand').addEventListener('pointerup',drop);$('#hand').addEventListener('pointercancel',drop);
 const DL=['#sdlg','#ndlg','#edlg'];DL.forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s)||e.target.closest('[data-shut]'))$(s).hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')DL.forEach(s=>{$(s).hidden=true})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},3000);

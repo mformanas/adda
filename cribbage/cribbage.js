@@ -3,7 +3,7 @@
 // Crib.apply(game, action) returns the next game state, or null if that move isn't allowed right now.
 // Because every move is re-checked against the newest state, two phones can throw to the crib at the same moment.
 (function (root) {
-  const SUITS = 'SHCD', SYM = { S: '♠', H: '♥', C: '♣', D: '♦' }, NAMES = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }, GOAL = 121, MAX_HAND = 29;
+  const SUITS = 'SHCD', SYM = { S: '♠', H: '♥', C: '♣', D: '♦' }, NAMES = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }, GOAL = 121, MAX_HAND = 29, MAX_NOS = 2;
   const rank = c => parseInt(c, 10), suit = c => c.slice(-1), val = c => Math.min(10, rank(c));
   const label = c => (NAMES[rank(c)] || rank(c)) + SYM[suit(c)];
   const sum = cs => cs.reduce((a, c) => a + val(c), 0);
@@ -126,7 +126,7 @@
       const who = g.phase === 'show' && counting(g), sh = g.show;
       if (!who || a.step !== sh.step) return null;
       const finish = (n, parts, settled) => {
-        sh.done.push({ p: who.p, crib: who.crib, total: n, parts, settled }); sh.step++; sh.claim = null; sh.no = null;
+        sh.done.push({ p: who.p, crib: who.crib, total: n, parts, settled }); sh.step++; sh.claim = null; sh.no = null; sh.nos = 0;
         if (n) award(g, who.p, n, who.crib ? 'from the crib' : 'in the hand'); else note(g, who.p, who.crib ? 'empty crib' : 'nothing');
         return g;
       };
@@ -134,11 +134,13 @@
         if (who.p !== p || sh.claim || !Number.isInteger(a.n) || a.n < 0 || a.n > MAX_HAND) return null;
         sh.claim = { n: a.n, parts: (a.parts || []).slice(0, 20) }; sh.no = null; note(g, p, 'counts ' + a.n); return g;
       }
-      if (a.t === 'settle') { if (!sh.no) return null; const x = scoreHand(who.crib ? g.crib : g.kept[who.p], g.starter, who.crib); return finish(x.total, x.items.map(y => y.pts), true); }
+      const byApp = how => { const x = scoreHand(who.crib ? g.crib : g.kept[who.p], g.starter, who.crib); return finish(x.total, x.items.map(y => y.pts), how); };
+      if (a.t === 'settle') return sh.no ? byApp('asked') : null;
       if (!sh.claim) return null;
       if (a.t === 'unclaim') { if (who.p !== p) return null; sh.claim = null; return g; }
       if (who.p === p || a.n !== sh.claim.n) return null; // someone else has to check it, and the count they saw
       if (a.t === 'agree') return finish(sh.claim.n, sh.claim.parts, false);
+      sh.nos = (sh.nos || 0) + 1; if (sh.nos > MAX_NOS) return byApp('auto'); // still no agreement: stop going back and forth
       sh.no = { p, n: sh.claim.n }; sh.claim = null; note(g, p, 'count again'); return g;
     }
     if (a.t === 'deal') {
@@ -159,6 +161,6 @@
     return t;
   }
 
-  const api = { GOAL, MAX_HAND, SYM, NAMES, rank, suit, val, label, sum, sort, newDeck, shuffle, throwCount, scoreHand, scorePlay, count, canPlay, counting, apply, skunk, skunkTally };
+  const api = { GOAL, MAX_HAND, MAX_NOS, SYM, NAMES, rank, suit, val, label, sum, sort, newDeck, shuffle, throwCount, scoreHand, scorePlay, count, canPlay, counting, apply, skunk, skunkTally };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Crib = api;
 })(typeof window !== 'undefined' ? window : this);
