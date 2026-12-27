@@ -25,10 +25,8 @@
 .keys button{min-height:48px;padding:0;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgb(34 49 92/.2);font:700 20px/1 var(--disp)}.keys button:active{transform:translateY(3px);box-shadow:none}
 .oth{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.oth input{min-height:46px;padding:4px 8px;border-color:#fff;border-radius:12px;text-align:center}.oth .btn{min-height:46px;padding:0 13px;border-radius:12px;box-shadow:none}
 .n3{gap:7px}.n3 .p{padding:9px 6px}.n3 .keys{grid-template-columns:repeat(2,1fr);gap:6px}.n3 .keys button{min-height:44px}.n3 .ph{grid-template-columns:1fr;justify-items:center;gap:1px;text-align:center}.n3 .ph span{max-width:100%}.n3 .oth{grid-template-columns:1fr}.n3 .oth .btn{min-height:44px}
-.dl{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:16px;min-height:62px}.dl .basket{width:40px}.dl .tx{flex:1;display:grid;gap:0}.dl .tx b{font:700 18px/1.2 var(--disp);overflow-wrap:anywhere}.dl .tx small{color:var(--mut);font-weight:600;font-size:14px}
-.dl .chg{border:0;background:none;padding:0 4px;min-height:44px;margin:-12px 0;color:var(--ink);font-weight:700;font-size:14px;text-decoration:underline}.dl .btn{min-height:46px;padding:0 15px;flex:none}
-.dl.ask1{flex-wrap:wrap}.dl .who{display:flex;gap:8px;width:100%}.dl .who button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border:0;border-radius:12px;background:var(--t);box-shadow:inset 0 0 0 2px var(--c);font-weight:700;overflow:hidden}.dl .who .fruit{width:24px}.dl .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.p{position:relative}.ph .bw{position:absolute;left:-7px;top:-13px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--c)}.ph .bw .basket{width:23px}.ph .nm{display:grid;max-width:100%}
+.dl{display:grid;gap:8px;padding:10px 12px 12px}.dl p{margin:0;display:flex;align-items:center;gap:8px;font:700 18px/1.2 var(--disp)}.dl p .basket{width:30px}
+.who{display:flex;gap:8px}.who button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 6px;border:0;border-radius:12px;background:#f1f5fc;font-weight:700}.who .fruit{width:23px}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button[aria-pressed=true]{background:var(--t);box-shadow:inset 0 0 0 2.500px var(--c)}
 .log{padding:14px 16px}.log h2{font-size:18px;display:flex;align-items:center;justify-content:space-between;min-height:40px}.log .btn{min-height:40px;font-size:15px;padding:0 15px}
 .log ol{list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:24px minmax(0,1fr) 42px 42px 44px;gap:6px;align-items:center;padding:1px 0;border-top:2px solid #e8eef8;font-weight:600}.log li .fruit{width:24px}.log li b,.log li i{text-align:right;font:700 17px var(--disp)}.log li i{color:var(--mut)}
 .log li button{border:0;background:none;width:44px;height:44px;border-radius:12px;color:var(--mut);font-size:16px}.log li button:hover{color:#b3262d;background:#ffe9e8}
@@ -50,13 +48,13 @@
 {
 const {$,API,ls,esc,get,day,burst,reduce,toast,keys}=Kit,A=Picnic,C=Crib,BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
 const K=keys(BID),CK='cb-count-'+BID,DK='cb-dealt-'+BID,back='board.html?b='+encodeURIComponent(BID);$('#backl').href=back;
-let board=ls.get(K.info,null),g=ls.get(CK,null),builtFor='',shown=null,choosing=false;if(!g||!Array.isArray(g.log))g={id:null,log:[]};
+let board=ls.get(K.info,null),g=ls.get(CK,null),builtFor='',shown=null;if(!g||!Array.isArray(g.log))g={id:null,log:[]};
 const N=()=>board.players;
 function totals(l=g.log){const s=N().map(()=>0),b=N().map(()=>0);l.forEach(x=>{b[x.p]=s[x.p];s[x.p]=Math.min(121,s[x.p]+x.n)});return{s,b}}
 const won=()=>totals().s.indexOf(121);
 // one keypad per player, built once so a half-typed number survives a redraw
 function build(){const n=N(),sig=n.join('|');if(sig===builtFor)return;builtFor=sig;$('#ps').className='ps n'+n.length;$('#ps').style.setProperty('--n',n.length);
-  $('#ps').innerHTML=n.map((m,p)=>`<section class="p" data-p="${p}" style="--t:${A.TINT[p]};--c:${A.HEX[p]}" aria-label="${esc(m)}"><div class="ph">${A.fruit(p)}<div class="nm"><span>${esc(m)}</span><i class="bw" hidden title="Dealing">${A.basket()}</i></div><b aria-live="polite"></b></div>
+  $('#ps').innerHTML=n.map((m,p)=>`<section class="p" data-p="${p}" style="--t:${A.TINT[p]};--c:${A.HEX[p]}" aria-label="${esc(m)}"><div class="ph">${A.fruit(p)}<span>${esc(m)}</span><b aria-live="polite"></b></div>
     <div class="keys">${Array.from({length:12},(_,i)=>`<button data-n="${i+1}" aria-label="Add ${i+1} to ${esc(m)}">${i+1}</button>`).join('')}</div>
     <form class="oth" autocomplete="off"><input inputmode="numeric" maxlength="2" placeholder="Other" aria-label="Other points for ${esc(m)}, 1 to 29"><button class="btn go">Add</button></form></section>`).join('')}
 function render(){if(!board)return;const{s,b}=totals(),n=N();$('#ttl').textContent=board.name;build();
@@ -68,18 +66,11 @@ function render(){if(!board)return;const{s,b}=totals(),n=N();$('#ttl').textConte
   const rows=g.log.map((x,i)=>({...x,i,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}</span><b>+${x.n}</b><i>${x.t}</i><button data-rm="${x.i}" aria-label="Remove ${x.n} from ${esc(n[x.p])}">✕</button></li>`).join('');
   $('#none').hidden=rows.length>0;$('#undo').disabled=$('#reset').disabled=!rows.length;$('#reset').style.opacity=rows.length?1:.4;
   const w=won();$('#edlg').hidden=w<0;if(w>=0){const sk=Math.max(...s.map((x,i)=>i===w?0:C.skunk(x)));$('#ef').innerHTML=A.fruit(w);$('#et').textContent=n[w]+' won!';$('#ep').textContent=n.map((m,i)=>`${m} ${s[i]}`).join(', ')+(sk===2?'. A double skunk!':sk?'. Somebody got skunked!':'')}}
-// who is dealing: g.deal = { p: dealer now, last: who dealt the hand before, n: hand number }.
-// DK remembers the latest dealer after the game ends, so the next game knows whose turn it is.
-function dealer(){const n=N(),d=g.deal,el=$('#dl'),prev=ls.get(DK,null),name=i=>esc(n[i]);
-  n.forEach((_,i)=>{$(`.p[data-p="${i}"] .bw`).hidden=!d||d.p!==i});el.classList.toggle('ask1',!d||choosing);
-  if(!d||choosing){const sug=!d&&prev!=null&&n[prev]!=null?`${name(prev)} dealt last time, so it’s ${name((prev+1)%n.length)}’s turn`:d?'Pick who has the deal for this hand':'Low card deals, if you’re cutting for it';
-    el.innerHTML=`${A.basket()}<div class="tx"><b>${d?'Who’s dealing now?':'Who deals first?'}</b><small>${sug}</small></div><div class="who">${n.map((m,i)=>`<button data-d="${i}" style="--t:${A.TINT[i]};--c:${A.HEX[i]}">${A.fruit(i)}<span>${esc(m)}</span></button>`).join('')}</div>`;return}
-  el.innerHTML=`${A.basket()}<div class="tx"><b>${name(d.p)} ${d.n===1&&d.last==null?'deals first':'is dealing'}</b><small>${d.last!=null?`${name(d.last)} dealt last`:'Hand 1'} <button class="chg" data-chg>Change</button></small></div><button class="btn go" data-next>Next hand</button>`}
-function setDeal(d){g.deal=d;choosing=false;if(d)ls.set(DK,d.p);ls.set(CK,g);dealer();const b=d&&$(`.p[data-p="${d.p}"] .bw`);if(b&&!reduce())b.animate([{transform:'translateY(-22px) rotate(-20deg) scale(1.5)',opacity:0},{transform:'translateY(3px) scale(1.15,.85)',opacity:1,offset:.7},{transform:'none'}],{duration:520,easing:'ease-out'})}
-$('#dl').addEventListener('click',e=>{const pickd=e.target.closest('[data-d]'),d=g.deal;
-  if(pickd){const p=+pickd.dataset.d;setDeal(d?{...d,p,last:d.last!=null?(p+N().length-1)%N().length:null}:{p,last:null,n:1})}
-  else if(e.target.closest('[data-chg]')){choosing=true;dealer()}
-  else if(e.target.closest('[data-next]')){const p=(d.p+1)%N().length;setDeal({p,last:d.p,n:d.n+1});toast(`Hand ${d.n+1}: ${N()[p]} deals`,'Undo',()=>setDeal(d))}});
+// who dealt last: one tap after a deal, remembered on this phone, from one game to the next
+function dealer(){const n=N(),d=ls.get(DK,null),ok=d!=null&&n[d]!=null;
+  $('#dl').innerHTML=`<p>${A.basket()}<span>${ok?`${esc(n[d])} dealt last`:'Tap who dealt last'}</span></p><div class="who" role="group" aria-label="Who dealt last">${n.map((m,i)=>`<button data-d="${i}" aria-pressed="${ok&&d===i}" style="--t:${A.TINT[i]};--c:${A.HEX[i]}">${A.fruit(i)}<span>${esc(m)}</span></button>`).join('')}</div>`}
+$('#dl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;ls.set(DK,i);dealer();
+  $(`#dl [data-d="${i}"]`).focus({preventScroll:true});if(!reduce())$('#dl .basket').animate([0,-14,12,-8,0].map(x=>({transform:`rotate(${x}deg)`})),{duration:450})});
 function add(who,n){if(!board||won()>=0)return;$('#toast').classList.remove('on');if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);g.log.push({p:who,n});ls.set(CK,g);render();
   const b=$(`.p[data-p="${who}"]`);if(!reduce())b.querySelector('.fruit').animate([{transform:'none'},{transform:'translateY(-16px) rotate(-14deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(won()>=0)burst($('#ef .fruit'),[A.fruit(who)],24)}
 function undo(){const x=g.log.pop();if(!x)return;ls.set(CK,g);render();toast(`Took back ${x.n} from ${N()[x.p]}`)}
@@ -90,7 +81,7 @@ $('#ps').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)
 $('#ps').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
 $('#ps').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),n=+i.value;if(!(n>=1&&n<=29))return toast('Points go from 1 to 29');i.value='';add(+e.target.closest('.p').dataset.p,n)});
 $('#undo').onclick=$('#eundo').onclick=undo;$('#reset').onclick=()=>{$('#rdlg').hidden=false};$('#rno').onclick=()=>{$('#rdlg').hidden=true};
-$('#ryes').onclick=()=>{$('#rdlg').hidden=true;ls.del(CK);g={id:null,log:[]};shown=null;choosing=false;render()};
+$('#ryes').onclick=()=>{$('#rdlg').hidden=true;ls.del(CK);g={id:null,log:[]};shown=null;render()};
 // hand the result to the scoreboard page: it keeps trying until the Google Sheet has it, and asks for the passcode if needed
 $('#esave').onclick=()=>{const en={id:g.id,d:day(),s:totals().s,t:Date.now(),note:'real cards · scored on Adda'};ls.set(K.cache,(ls.get(K.cache,[])||[]).concat(en));ls.set(K.queue,(ls.get(K.queue,[])||[]).concat({action:'add',entry:en}));ls.del(CK);location.replace(back)};
 render();if(API)get({board:BID}).then(j=>{if(j.ok&&j.board){const first=!board;board=j.board;ls.set(K.info,board);if(first)render()}else if(j.error==='no_board')location.replace(back)}).catch(()=>{if(!board)toast('Couldn’t reach the Google Sheet')});
