@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cribbage · Adda</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C6.500 19 3 13.500 4 9.500 4.800 6.500 8 6 12 7.500 16 6 19.200 6.500 20 9.500 21 13.500 17.500 19 12 22Z' fill='%23e5484d'/%3E%3Cpath d='M12 8C9.500 8.500 7.500 7.500 6.500 5.500 8.500 5 10 5 11 5.500L12 2.500 13 5.500C14 5 15.500 5 17.500 5.500 16.500 7.500 14.500 8.500 12 8Z' fill='%234fae5b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="picnic.css?v=1">
+<script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
+<script src="cribbage.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<style>
+.hero{display:flex;align-items:center;justify-content:center;gap:16px;padding:22px 0 26px}
+.hero h1{font-size:clamp(42px,11vw,68px);font-weight:800;letter-spacing:-.02em}
+.hero .basket{width:clamp(66px,17vw,96px);cursor:pointer;border:0}
+.hero button{border:0;background:none;padding:0}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px;padding-bottom:60px}
+.bd{padding:18px;display:grid;gap:14px;align-content:start}
+.bd.gone{transform:scale(.9);opacity:0;transition:.4s}
+.bd h2{font-size:23px}.bd h2 a{color:inherit;text-decoration:none}.bd h2 a:hover{text-decoration:underline}
+.ps{display:grid;gap:7px}
+.p{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;padding:6px 14px 6px 8px;border-radius:12px;background:#fff6e2;font-weight:700}
+.p .fruit{width:32px}.p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p b{font:700 26px/1 var(--disp)}.p small{font-weight:600;color:var(--mut);margin-left:5px}
+.p.lead{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.under{display:flex;gap:8px}.under .btn{flex:1;padding:0 10px}.under .bin{flex:0 0 46px;padding:0;background:none;box-shadow:none}
+.bin svg{width:20px;height:20px}
+.new{min-height:200px;border:3px dashed #a9bde0;border-radius:20px;background:rgb(255 255 255/.6);display:grid;place-content:center;justify-items:center;gap:6px;font:700 21px var(--disp)}
+.new small{font:600 14px var(--txt);color:var(--mut)}.new .fr{display:flex}.new .fruit{width:36px;margin:0 -2px;transition:transform .3s var(--spring)}
+.new:hover .fruit{transform:translateY(-8px)}.new:hover .fruit:nth-child(2){transform:translateY(-13px)}
+.pin{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px}.pin .fruit{width:34px}
+.msg{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="wrap bar"><a class="lnk" href="../">‹ Adda</a></div>
+<header class="wrap hero"><button id="bk" aria-label="Shake the basket"></button><h1>Cribbage</h1></header>
+<main class="wrap"><div class="shelf" id="shelf"><p class="msg">Laying out the blanket…</p></div></main>
+<div class="modal" id="ndlg" hidden role="dialog" aria-modal="true" aria-labelledby="nt"><div class="box"><h3 id="nt">New cribbage board</h3><p>Two or three players, first to 121.</p>
+  <form id="nf" autocomplete="off"><div class="lab">Players<div id="pins" style="display:grid;gap:8px"></div></div>
+    <label>Board name (optional)<input id="nm" maxlength="40" placeholder="e.g. Sunday pegs"></label>
+    <label>Passcode (at least 4 characters)<input id="pw" type="password" minlength="4" required autocomplete="new-password"></label>
+    <p style="font-size:14px">Everyone who plays needs this passcode.</p>
+    <p class="err" id="err" role="alert"></p><div class="row"><button type="button" class="btn" id="ncancel">Cancel</button><button class="btn go" id="create">Create board</button></div></form></div></div>
+<div class="modal" id="ddlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div class="box"><h3 id="dt"></h3><p id="dm"></p>
+  <form id="df"><label>Passcode<input id="dpw" type="password" required autocomplete="current-password"></label><p class="err" id="derr" role="alert"></p><div class="row"><button type="button" class="btn" id="dcancel">Keep it</button><button class="btn red" id="dgo">Delete board</button></div></form></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const {$,API,ls,esc,get,post,burst,reduce,keys}=Kit,A=Picnic,LK='adda-boards-cribbage';
+let boards=ls.get(LK,null),delId=null;
+$('#bk').innerHTML=A.basket();
+$('#bk').onclick=e=>{if(!reduce())e.currentTarget.animate([0,-9,8,-6,4,0].map(r=>({transform:`rotate(${r}deg)`})),{duration:500});burst(e.currentTarget,[0,1,2].map(i=>A.fruit(i)),9)};
+$('#pins').innerHTML=[0,1,2].map(i=>`<div class="pin">${A.fruit(i)}<input id="p${i}" maxlength="24" ${i<2?'required':''} aria-label="Player ${i+1}" placeholder="${i<2?'Name':'Third player (optional)'}"></div>`).join('');
+// wins come from each board's own scores; the list itself only holds totals
+const winsOf=(id,n)=>{const w=Array(n).fill(0);(ls.get(keys(id).cache,[])||[]).forEach(e=>{const i=(e.s||[]).indexOf(Math.max(...(e.s||[])));if(i>=0&&i<n)w[i]++});return w};
+function html(b){const w=winsOf(b.id,b.players.length),mx=Math.max(...w),solo=mx>0&&w.filter(x=>x===mx).length===1,u=encodeURIComponent(b.id);
+  return`<article class="bd wood" data-id="${esc(b.id)}"><h2><a href="board.html?b=${u}">${esc(b.name)}</a></h2>
+    <div class="ps">${b.players.map((n,i)=>`<div class="p${solo&&w[i]===mx?' lead':''}">${A.fruit(i)}<span>${esc(n)}</span><div><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></div></div>`).join('')}</div>
+    <div class="under"><a class="btn go" href="play.html?b=${u}">Play</a><a class="btn" href="board.html?b=${u}">Scores</a><button class="btn bin" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></article>`}
+function show(){$('#shelf').innerHTML=(boards||[]).map(html).join('')+`<button class="new" id="new"><span class="fr">${[0,1,2].map(i=>A.fruit(i)).join('')}</span>New board<small>2 or 3 players</small></button>`;$('#new').onclick=()=>{$('#err').textContent='';$('#ndlg').hidden=false;$('#p0').focus()}}
+async function load(){if(!API){$('#shelf').innerHTML='<p class="msg">The Google Sheet isn’t connected yet.</p>';return}
+  try{const j=await get({action:'boards',game:'cribbage'});if(!j.ok)throw 0;boards=j.boards;ls.set(LK,boards);show();
+    await Promise.all(boards.filter(b=>b.hands).map(async b=>{try{const r=await get({board:b.id});if(r.ok)ls.set(keys(b.id).cache,r.entries)}catch(e){}}));show()}
+  catch(e){if(!boards)$('#shelf').innerHTML='<p class="msg">Couldn’t reach the Google Sheet. Try again in a moment.</p>'}}
+if(boards)show();load();
+const ERR={same_names:'Each player needs a different name.',bad_players:'Add at least two players.',short_passcode:'The passcode needs at least 4 characters.',busy:'The sheet is busy, try again in a moment.',bad_game:'Cribbage isn’t switched on in the Google Sheet yet. Add it to the Apps Script (see the README), then try again.'};
+$('#nf').addEventListener('submit',async e=>{e.preventDefault();const players=[0,1,2].map(i=>$('#p'+i).value.trim()).filter(Boolean),pass=$('#pw').value.trim(),fail=k=>{$('#err').textContent=ERR[k]||'Couldn’t create it, try again.'};
+  if(players.length<2)return fail('bad_players');if(new Set(players.map(p=>p.toLowerCase())).size<players.length)return fail('same_names');if(pass.length<4)return fail('short_passcode');
+  const b=$('#create');b.disabled=true;b.textContent='Creating…';$('#err').textContent='';
+  try{const j=await post({action:'board_create',game:'cribbage',name:$('#nm').value.trim(),players,passcode:pass});
+    if(j.ok){const k=keys(j.board.id);ls.set(k.key,pass);ls.set(k.info,j.board);location.href='board.html?b='+encodeURIComponent(j.board.id);return}fail(j.error)}
+  catch(x){$('#err').textContent='Couldn’t reach the Google Sheet, try again.'}
+  b.disabled=false;b.textContent='Create board'});
+$('#shelf').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const b=boards.find(x=>x.id===d.dataset.del);delId=b.id;
+  $('#dt').textContent=`Delete ${b.name}?`;$('#dm').textContent=`It disappears from Adda for everyone. Its ${b.hands} game${b.hands===1?'':'s'} stay saved in the Google Sheet.`;$('#derr').textContent='';$('#dpw').value='';$('#ddlg').hidden=false;$('#dpw').focus()});
+$('#df').addEventListener('submit',async e=>{e.preventDefault();const b=$('#dgo');b.disabled=true;
+  try{const j=await post({action:'board_delete',board:delId,key:$('#dpw').value.trim()});
+    if(!j.ok)$('#derr').textContent=j.error==='bad_key'?'That passcode didn’t work.':'Couldn’t delete it, try again.';
+    else{$('#ddlg').hidden=true;Object.values(keys(delId)).forEach(ls.del);boards=boards.filter(x=>x.id!==delId);ls.set(LK,boards);const el=$(`.bd[data-id="${CSS.escape(delId)}"]`);if(el)el.classList.add('gone');setTimeout(show,400)}}
+  catch(x){$('#derr').textContent='Couldn’t reach the Google Sheet, try again.'}b.disabled=false});
+const shut=()=>{$('#ndlg').hidden=$('#ddlg').hidden=true};
+$('#ncancel').onclick=$('#dcancel').onclick=shut;['#ndlg','#ddlg'].forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s))shut()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+}
+</script>
+</body>
+</html>

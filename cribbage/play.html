@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cribbage table · Adda</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C6.500 19 3 13.500 4 9.500 4.800 6.500 8 6 12 7.500 16 6 19.200 6.500 20 9.500 21 13.500 17.500 19 12 22Z' fill='%23e5484d'/%3E%3Cpath d='M12 8C9.500 8.500 7.500 7.500 6.500 5.500 8.500 5 10 5 11 5.500L12 2.500 13 5.500C14 5 15.500 5 17.500 5.500 16.500 7.500 14.500 8.500 12 8Z' fill='%234fae5b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="picnic.css?v=1">
+<script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
+<script src="cribbage.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<style>
+/* LAYOUT, phone first, one screen: peg board, the others, the blanket (starter, pile, basket), what to do, your hand, one button */
+.app{max-width:620px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:max(6px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:4px;min-height:44px}.top h1{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top button{border:0;background:none;font-weight:700;font-size:14px;min-height:44px;padding:0 9px;color:var(--ink)}
+.brd{padding:6px 6px 4px}.pegs{display:block;width:100%;height:auto;max-height:31vh;overflow:visible}
+.others{display:grid;grid-template-columns:repeat(var(--o),minmax(0,1fr));gap:10px;margin-top:12px}
+.pp{position:relative;display:flex;align-items:center;gap:8px;min-height:44px}
+.pp .fruit{width:30px}.pp .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp .sc{font:700 24px/1 var(--disp);font-variant-numeric:tabular-nums}
+.pp .basket{width:26px}.pp.on .nm{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--c)}
+.backs{display:flex;margin-left:auto;padding-left:14px;border:0;background:none;padding:6px 0 6px 14px}.backs .card{--cw:22px;margin-left:-13px}
+.others.o2 .backs .card{--cw:18px;margin-left:-13px}.others.o2 .pp{gap:5px}
+.mid{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:128px;padding:8px 0}
+.spot{display:grid;justify-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--mut);text-align:center}
+.spot .card{--cw:50px}.spot .basket{width:66px}.slot{width:50px;height:70px;border-radius:8px;border:2px dashed #a9bde0}
+.bk{position:relative;border:0;background:none;padding:0}.bk span{position:absolute;right:-3px;bottom:-2px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--ink);color:#fff;font:700 14px/24px var(--disp)}
+.pile{position:relative;display:grid;justify-items:center;gap:8px}
+.cards{display:flex;justify-content:center;min-height:74px;padding-left:26px}.cards .card{--cw:50px;margin-left:-26px;box-shadow:0 0 0 2px var(--c),0 3px 7px rgb(34 49 92/.2)}
+.cards .card.in{animation:in .4s var(--spring)}@keyframes in{from{transform:translateY(var(--fy)) rotate(12deg) scale(.8);opacity:0}}
+.cards.old{opacity:.45}
+.cnt{font:700 17px/1 var(--disp);padding:7px 14px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px var(--line)}.cnt.hot{background:var(--lemon);box-shadow:none}
+.say1{text-align:center;font:700 19px/1.2 var(--disp);min-height:24px}.say2{text-align:center;color:var(--mut);font-size:14px;min-height:21px;margin-bottom:2px}
+.me{margin-top:4px}
+.hand{display:flex;justify-content:center;align-items:flex-end;padding:20px 0 12px;min-height:118px}
+.hand .card{--cw:min(19vw,82px);margin-left:var(--ov,0px);transition:transform .2s var(--spring),opacity .2s;transform:translateY(var(--y,0)) rotate(var(--r,0deg))}
+.hand .card:first-child{margin-left:0}.hand .card.sel{--y:-18px;box-shadow:0 0 0 3px var(--ink),0 8px 14px rgb(34 49 92/.25)}.hand .card.no{opacity:.42}
+.hand .card.deal{animation:dl .45s var(--spring) backwards;animation-delay:calc(var(--i)*60ms)}@keyframes dl{from{transform:translateY(-190px) rotate(-30deg) scale(.5);opacity:0}}
+.act{display:grid}.act .btn{min-height:54px;font-size:19px}
+.tease{margin-left:auto;border:0;background:#fff;border-radius:12px;min-height:40px;padding:0 13px;font-weight:700;font-size:14px;box-shadow:0 0 0 2px var(--line)}
+.bub{position:absolute;z-index:8;left:14px;top:calc(100% - 2px);max-width:240px;padding:9px 13px;border:0;border-radius:14px;background:var(--ink);color:#fff;text-align:left;font:600 15px/1.3 var(--txt);animation:pop .35s var(--spring)}
+.bub::before{content:'';position:absolute;left:16px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.o2 .pp:last-child .bub{left:auto;right:0}.o2 .pp:last-child .bub::before{left:auto;right:30px}
+.pt{position:fixed;z-index:30;pointer-events:none;padding:7px 13px;border-radius:20px;background:var(--c);color:var(--tc,#fff);font:700 18px/1.1 var(--disp);box-shadow:0 0 0 3px #fff,0 6px 14px rgb(34 49 92/.3);white-space:nowrap}
+/* counting hands */
+.shows{flex:1;display:grid;align-content:start;gap:9px;margin:12px 0 8px}
+.sh{padding:11px 12px;border-radius:16px;background:#fff;box-shadow:0 0 0 2px var(--line);display:grid;gap:8px}
+.sh header{display:flex;align-items:center;gap:7px;font-weight:700}.sh header .fruit{width:24px}.sh header .basket{width:27px}.sh header b{margin-left:auto;font:700 25px/1 var(--disp)}
+.sh .cs{display:flex;gap:5px;align-items:center}.sh .card{--cw:40px;transition:transform .2s var(--spring)}.sh .card.st{margin-left:9px}.sh .card.up{transform:translateY(-6px);box-shadow:0 0 0 2.500px var(--c),0 4px 8px rgb(34 49 92/.25)}
+.ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{border:0;border-radius:9px;min-height:32px;padding:0 10px;background:var(--t);font-weight:700;font-size:14px;animation:pop .35s var(--spring) backwards;animation-delay:calc(var(--i)*230ms)}.ch button.on{background:var(--ink);color:#fff}
+.start{margin:auto;display:grid;justify-items:center;gap:14px;text-align:center;padding:30px 0}.start h2{font-size:32px}.start p{margin:0;color:var(--mut);max-width:30em}.start>.basket{width:108px}
+.seats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.seat{width:142px;border:0;border-radius:18px;background:#fff;padding:16px 10px;box-shadow:0 0 0 2px var(--line);font:700 18px var(--disp);display:grid;justify-items:center;gap:6px;overflow-wrap:anywhere}.seat .fruit{width:62px;transition:transform .3s var(--spring)}.seat:hover .fruit{transform:translateY(-6px) rotate(-8deg)}
+.lines{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.lines button{border:0;border-radius:11px;background:#eef3fc;padding:9px 12px;font-weight:600;font-size:15px;text-align:left}
+.help{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none;font-size:15px}.help b{font-family:var(--disp)}
+.end{text-align:center}.end #ebody>div:first-child .fruit{width:84px;margin:0 auto 6px}.sh.shut{padding:3px 12px}.sh.shut .cs,.sh.shut .ch{display:none}.sh header{cursor:pointer;min-height:34px}
+@media(min-height:741px){.spot .card,.cards .card{--cw:56px}.cards{min-height:80px}}
+.end .fs{display:grid;gap:7px;margin:14px 0}.end .f{display:flex;align-items:center;gap:9px;padding:8px 14px;border-radius:12px;background:#f1f5fc;font-weight:700}.end .f .fruit{width:26px}.end .f .skunk{width:38px}.end .f b{margin-left:auto;font:700 24px/1 var(--disp)}
+.end .sv{color:var(--mut);font-size:15px;margin:0 0 14px}
+.net{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;border-radius:10px;padding:5px 12px;font-size:13px;font-weight:600}
+@media(max-height:740px){.others{margin-top:8px}.mid{min-height:108px;padding:4px 0}.hand{padding:18px 0 8px;min-height:104px}.hand .card{--cw:min(17vw,66px)}.act .btn{min-height:48px}.pegs{max-height:27vh}.spot .card,.cards .card{--cw:44px}.spot .basket{width:56px}.cards{min-height:64px}}
+@media(max-height:680px){.pegs{max-height:23vh}.mid{min-height:100px}.hand{min-height:92px;padding:15px 0 7px}.hand .card{--cw:min(16vw,58px)}.tease{min-height:36px}.app{padding-bottom:8px}.pp{min-height:36px}.others{margin-top:5px}.top{min-height:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button id="inv">Invite</button><button id="hlp">Rules</button><button id="ng" hidden>New game</button></div>
+  <section class="start" id="wait"><div id="wbk"></div><h2 id="wt">Laying out the blanket…</h2><p id="wp"></p></section>
+  <section class="start" id="pick" hidden><h2>Who’s on this phone?</h2><p>Everyone opens this page on their own phone. Your cards stay on your screen.</p><div class="seats" id="seats"></div></section>
+  <section class="start" id="lobby" hidden><div id="lbk"></div><h2>Ready when you are</h2><p>First to 121 wins. Stay under 91 and the skunk gets you.</p><button class="btn red" id="dealbtn" style="min-height:56px;font-size:20px;padding:0 30px">Deal a new game</button></section>
+  <section id="table" hidden style="flex:1;display:flex;flex-direction:column">
+    <div class="brd wood" id="brd"></div>
+    <div class="others" id="others"></div>
+    <div class="mid" id="mid"><div class="spot" id="star"></div><div class="pile" id="pile"></div><div class="spot" id="bkt"></div></div>
+    <div class="shows" id="shows" hidden></div>
+    <div class="say1" id="s1" aria-live="polite"></div><div class="say2" id="s2"></div>
+    <div class="me"><div class="pp" id="mine"></div><div class="hand" id="hand"></div><div class="act"><button class="btn red" id="go"></button></div></div>
+  </section>
+</div>
+<div class="net" id="net" hidden role="status"></div>
+<div class="modal" id="kdlg" hidden role="dialog" aria-modal="true" aria-labelledby="kt"><form class="box" id="kform"><h3 id="kt">Passcode</h3><p id="kmsg"></p><input id="kin" type="password" autocomplete="current-password" aria-label="Passcode"><div class="row"><button class="btn go">Save passcode</button></div></form></div>
+<div class="modal" id="sdlg" hidden role="dialog" aria-modal="true" aria-labelledby="st"><div class="box"><h3 id="st">Say something cheeky</h3><div class="lines" id="lines"></div><form id="sform"><input id="sin" maxlength="80" placeholder="Or write your own" aria-label="Your message" autocomplete="off"><div class="row"><button type="button" class="btn" data-shut>Close</button><button class="btn go">Send</button></div></form></div></div>
+<div class="modal" id="ndlg" hidden role="dialog" aria-modal="true" aria-labelledby="nt"><div class="box"><h3 id="nt">Start a new game?</h3><p>The game in progress is thrown away for everyone and won’t count.</p><div class="row"><button class="btn" data-shut>Keep playing</button><button class="btn red" id="nyes">Start new game</button></div></div></div>
+<div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ebody"></div><div class="row" style="justify-content:center"><button class="btn" data-shut>See the table</button><button class="btn red" id="again">Play again</button></div></div></div>
+<div class="modal" id="hdlg" hidden role="dialog" aria-modal="true" aria-labelledby="ht"><div class="box"><h3 id="ht">How to play</h3><ul class="help">
+  <li><b>The basket.</b> Everyone throws cards into the crib: two each with 2 players, one each with 3. It’s an extra hand for the dealer.</li>
+  <li><b>The starter.</b> One card is turned up and counts in every hand. If it’s a Jack, the dealer gets 2.</li>
+  <li><b>Playing.</b> Take turns laying a card and adding up, never past 31. Make 15 or 31 for 2, a pair for 2, three alike for 6, a run for its length. Playing the last card before 31 gets 1. Aces are 1, face cards 10.</li>
+  <li><b>Counting.</b> Then count your four cards plus the starter: 2 for each fifteen, 2 for each pair, runs for their length, 4 or 5 for a flush, 1 for the Jack of the starter’s suit. The dealer counts last, then the crib.</li>
+  <li><b>Winning.</b> First to 121, straight away. Lose with under 91 and you’re skunked, under 61 is a double skunk.</li></ul><p>Adda says “go” and adds up the points for you.</p><div class="row"><button class="btn go" data-shut>Got it</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const {$,API,ls,esc,get,post,toast,burst,reduce,day,keys}=Kit,A=Picnic,C=Crib;
+const BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
+const K=keys(BID);let board=ls.get(K.info,null),names=board?board.players:[],me=ls.get(K.seat,null);
+let G=null,ver=0,busy=false,loading=false,loaded=false,missing=false,noFallback=false,sel=[],seenK=null,shownPts=null,pegAt=[],seenCards=new Set(),dealtHand='',endFor=null,saveState='',misses=0;
+const hiddenSay=new Set(ls.get('cb-said-'+BID,[]));
+$('#backl').href='board.html?b='+encodeURIComponent(BID);$('#wbk').innerHTML=$('#lbk').innerHTML=A.basket();
+const pick=a=>a[Math.floor(Math.random()*a.length)],setH=(el,h)=>{if(el.__h!==h){el.innerHTML=h;el.__h=h}};
+const N=()=>G?G.names:names,others=()=>N().map((_,k)=>(me+k)%N().length).slice(1),tc=p=>p===2?'#22315c':'#fff';
+
+// ---- talking to the sheet ----
+const myKey=()=>ls.get(K.key,'')||(noFallback?'':ls.get('st-key',''));
+const call=b=>post({...b,board:BID,key:myKey()});
+function needKey(bad){if(myKey())return false;if($('#kdlg').hidden){$('#kmsg').textContent=bad?'That passcode didn’t work. Try again.':`Enter the passcode for ${board?board.name:'this board'} once on this phone to play.`;$('#kdlg').hidden=false;$('#kin').focus()}return true}
+function badKey(){if(ls.get(K.key,''))ls.set(K.key,'');else noFallback=true;needKey(true)}
+$('#kform').addEventListener('submit',e=>{e.preventDefault();const k=$('#kin').value.trim();if(!k)return;ls.set(K.key,k);$('#kin').value='';$('#kdlg').hidden=true;load()});
+const net=m=>{$('#net').hidden=!m;$('#net').textContent=m||''};
+async function loadBoard(){try{const j=await get({board:BID});if(j.ok&&j.board){board=j.board;names=board.players;ls.set(K.info,board);if(me!=null&&me>=names.length)me=null;render()}else if(j.error==='no_board'){missing=true;render()}}catch(e){}}
+async function load(){if(!API||me==null||busy||loading||missing||needKey())return;loading=true;
+  try{const j=await call({action:'game_get'});if(busy)return;if(!j.ok){if(j.error==='bad_key')badKey();return}
+    net('');misses=0;const first=!loaded;loaded=true;if(first||j.ver!==ver){ver=j.ver;take(j.game,first)}}
+  catch(e){if(++misses>1)net('Reconnecting…')}finally{loading=false}}
+const valid=g=>g&&g.hands&&g.seqs&&g.names?g:null;
+// Do a move: show it at once, save it, and if someone else saved first, redo it on top of the newest table.
+async function act(a){if(busy||needKey())return false;if(G)a={id:G.id,p:me,...a};
+  const before=G;let next=C.apply(G,a);if(!next)return false;busy=true;sel=[];take(next);
+  try{for(let k=0;k<6;k++){const j=await call({action:'game_put',game:next,ver});
+      if(j.ok){ver=j.ver;net('');return true}
+      if(j.error==='busy'){await new Promise(r=>setTimeout(r,600));continue}
+      if(j.error==='conflict'){ver=j.ver;const latest=valid(j.game);next=C.apply(latest,a);if(!next){take(latest);return false}take(next);continue}
+      G=before;if(j.error==='bad_key')badKey();else toast('Couldn’t save that move, try again');render();return false}
+    G=before;render();toast('The table is busy, try that again');return false}
+  catch(e){G=before;render();toast('No connection, try that move again');return false}
+  finally{busy=false;render();if(!G||G===before)load()}}
+
+// ---- a new state arrives (mine or theirs) ----
+function take(g,first){const prev=G;G=valid(g);if(!G){render();return}
+  const fresh=first||!prev||prev.id!==G.id;if(fresh){seenK=fresh&&!first?0:G.logk;pegAt=G.score.slice();sel=[];if(first){seenCards=new Set(G.seqs.flat().map(x=>x.c));if(G.status==='done')endFor=G.id}}
+  sel=sel.filter(c=>G.hands[me]&&G.hands[me].includes(c));
+  const news=G.log.filter(x=>x.k>seenK);seenK=G.logk;render();
+  news.forEach((x,i)=>setTimeout(()=>pointPop(x),i*750));movePegs();
+  if(G.status==='done'&&endFor!==G.id){endFor=G.id;setTimeout(endScreen,news.length*600+900)}}
+function pointPop(x){const el=x.p===me?$('#mine'):$(`#others [data-p="${x.p}"]`);if(!el)return;const q=el.getBoundingClientRect(),s=document.createElement('div');s.className='pt';s.style.setProperty('--c',x.pts?A.HEX[x.p]:'#22315c');s.style.setProperty('--tc',x.pts?tc(x.p):'#fff');
+  s.textContent=x.pts?`+${x.pts} ${x.w}`:x.w==='go'?`${x.p===me?'You say':N()[x.p]+' says'} go`:x.w==='nothing'?'Nothing. Not a crumb':x.w==='empty crib'?'The basket’s empty':x.w;
+  document.body.appendChild(s);const w=s.offsetWidth;s.style.left=Math.max(8,Math.min(innerWidth-w-8,q.left+20))+'px';s.style.top=q.top-10+'px';
+  if(reduce()){setTimeout(()=>s.remove(),1700);return}
+  s.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.12) translateY(-12px)',opacity:1,offset:.14},{transform:'translateY(-14px)',offset:.75,opacity:1},{transform:'translateY(-44px)',opacity:0}],{duration:1900,easing:'ease-out'}).onfinish=()=>s.remove()}
+// the front peg hops hole by hole
+function movePegs(){const n=N().length;G.score.forEach((to,p)=>{const from=pegAt[p]??to;pegAt[p]=to;const el=$('#peg'+p);if(!el||from===to||reduce()||to<from)return;
+  const f=[],st=to-from;for(let s=from;s<=to;s++){const[x,y]=A.hole(p,s,n);f.push({transform:`translate(${x}px,${y}px)`});if(s<to){const[u,v]=A.hole(p,s+1,n);f.push({transform:`translate(${(x+u)/2}px,${(y+v)/2-9}px)`})}}
+  el.animate(f,{duration:Math.min(2600,260+st*150),easing:'linear'})})}
+
+// ---- drawing ----
+const LOAD=['Laying out the blanket…','Whittling the pegs…','Shooing the skunk…','Packing the basket…','Counting to fifteen…'];$('#wt').textContent=pick(LOAD);
+function show(id){['wait','pick','lobby','table'].forEach(x=>$('#'+x).hidden=x!==id);$('#ng').hidden=id!=='table'}
+function render(){
+  $('#ttl').textContent=board?board.name:'Cribbage';
+  if(missing||!API){show('wait');$('#wt').textContent=missing?'This board isn’t set up':'The Google Sheet isn’t connected';$('#wp').innerHTML='<a href="./" style="color:inherit">See all cribbage boards</a>';return}
+  if(!names.length)return show('wait');
+  if(me==null){show('pick');$('#seats').innerHTML=names.map((n,i)=>`<button class="seat" data-me="${i}">${A.fruit(i)}${esc(n)}</button>`).join('');return}
+  if(!loaded)return show('wait');if(!G)return show('lobby');
+  show('table');const n=N(),counting=G.phase==='show'||(G.phase==='over'&&!!G.show),cnt=C.count(G),who=C.counting(G);
+  setH($('#brd'),A.pegBoard(n,G.score,G.back));
+  // the others
+  const o=others(),turnOf=p=>G.status==='playing'&&(G.phase==='play'?G.turn===p:G.phase==='throw'?!G.kept[p]:who?who.p===p:false);
+  $('#others').className='others o'+o.length;$('#others').style.setProperty('--o',o.length);
+  const tag=p=>G.dealer===p?A.basket():'';
+  setH($('#others'),o.map(p=>{const m=(G.say||{})[p],sm=m&&!hiddenSay.has(m.id);return`<div class="pp${turnOf(p)?' on':''}" data-p="${p}" style="--c:${A.HEX[p]}">${A.fruit(p)}<span class="nm">${esc(n[p])}</span><span class="sc">${G.score[p]}</span>${tag(p)}<button class="backs" aria-label="${esc(n[p])} has ${G.hands[p].length} cards">${counting?'':G.hands[p].map(()=>A.back()).join('')}</button>${sm?`<button class="bub" data-hide="${esc(m.id)}" aria-label="${esc(m.m)}. Tap to close">${esc(m.m)}</button>`:''}</div>`}).join(''));
+  $('#mid').hidden=counting;$('#shows').hidden=!counting;$('#hand').hidden=counting;
+  if(counting)drawShows();else{
+    setH($('#star'),G.starter?A.card(G.starter)+'Starter':(G.phase==='throw'?A.back():'<span class="slot"></span>')+'Starter');
+    setH($('#bkt'),`<button class="bk" id="bk" aria-label="The crib, ${G.crib.length} cards">${A.basket()}${G.crib.length?`<span>${G.crib.length}</span>`:''}</button>${G.dealer===me?'Your crib':esc(n[G.dealer])+'’s crib'}`);
+    // the pile: after 31 or a go the finished pile stays, faded, until the next card
+    let i=G.seqs.length-1,old=false;if(!G.seqs[i].length&&i>0){i--;old=true}
+    const seq=G.seqs[i],k=seq.length;
+    setH($('#pile'),k?`<div class="cards${old?' old':''}">${seq.map(x=>{const isNew=!seenCards.has(x.c);seenCards.add(x.c);return A.card(x.c,{cls:isNew?'in':'',style:`--c:${A.HEX[x.p]};--fy:${x.p===me?90:-70}px;${k>5?`margin-left:-${k>7?36:32}px;`:''}`})}).join('')}</div><span class="cnt${!old&&(cnt===15||cnt===31)?' hot':''}">${old?'New count: 0':`${cnt} of 31`}</span>`:G.phase==='throw'?'':'<span class="cnt">0 of 31</span>');}
+  drawMe(turnOf(me),counting,cnt,who)}
+function drawMe(mine,counting,cnt,who){const n=N(),h=G.hands[me]||[],T=C.throwCount(n.length),go=$('#go');let a='',b='',btn='',on=false;
+  setH($('#mine'),`${A.fruit(me)}<span class="nm">${esc(n[me])}</span><span class="sc">${G.score[me]}</span>${G.dealer===me?A.basket():''}<button class="tease" id="tease">Tease</button>`);$('#mine').classList.toggle('on',mine);$('#mine').style.setProperty('--c',A.HEX[me]);
+  const last=G.log[G.log.length-1];
+  if(G.phase==='throw'){
+    if(!G.kept[me]){a=`Pick ${T===1?'a card':'two cards'} for ${G.dealer===me?'your':n[G.dealer]+'’s'} basket`;on=sel.length===T;btn=on?`Throw ${sel.map(C.label).join(' and ')} in`:T===1?'Pick 1 card':`Pick ${T-sel.length} more`;
+      if(on){const s=C.scoreHand(h.filter(c=>!sel.includes(c)),null);b=`You’d keep ${s.total} point${s.total===1?'':'s'}, before the starter`}else b=G.dealer===me?'You get this crib, so be generous':'Don’t give them anything good'}
+    else{const w=n.filter((_,p)=>!G.kept[p]);a=`Waiting for ${w.join(' and ')}`;b='Still choosing what to throw in the basket';btn='Thrown in'}}
+  else if(G.phase==='play'){
+    if(mine){a='Your turn';on=sel.length===1&&C.val(sel[0])+cnt<=31;btn=on?`Play ${C.label(sel[0])}, making ${cnt+C.val(sel[0])}`:'Pick a card to play'}
+    else{a=`${n[G.turn]}’s turn`;btn='Wait for it…'}
+    b=last?(last.pts?`${last.p===me?'You':n[last.p]} got ${last.pts} for ${last.w.split(' + ').map(w=>/^(pair|run)/.test(w)?'a '+w:w==='go'?'the go':w).join(' and ')}`:last.w==='go'?`${last.p===me?'You said':n[last.p]+' said'} go`:''):''}
+  else if(G.phase==='show'){
+    if(who){const crib=who.crib;if(who.p===me){a=crib?'Now open your basket':'Your turn to count';btn=crib?'Count the crib':'Count my hand';on=true}else{a=`${n[who.p]} is counting ${crib?'the crib':'their hand'}`;btn='Wait for it…'}}
+    else{a='All counted';b=`${(G.dealer+1)%n.length===me?'You deal':n[(G.dealer+1)%n.length]+' deals'} next`;btn='Deal the next hand';on=true}}
+  else{a=G.winner===me?'You won!':`${n[G.winner]} won`;btn='Play again';on=true}
+  $('#s1').textContent=a;$('#s2').textContent=b;go.textContent=btn;go.disabled=!on||busy;
+  if(G.phase==='over'&&!G.logged&&saveState!=='saving'){$('#s2').innerHTML='<button id="sb2" style="border:0;background:none;text-decoration:underline;font-weight:700;min-height:40px">Save this game to the scoreboard</button>';$('#sb2').onclick=saveScore}else if(G.phase==='over')$('#s2').textContent=G.logged?'Saved to the scoreboard':'Saving to the scoreboard…';
+  if(counting)return;
+  const dk=G.id+'-'+G.hand,deal=dealtHand!==dk&&G.phase==='throw';if(deal){dealtHand=dk;seenCards=new Set();$('#hand').__dealing=Date.now()}
+  const dl=Date.now()-($('#hand').__dealing||0)<900,m=h.length,per=m>4?3:2.2;
+  setH($('#hand'),h.map((c,i)=>A.card(c,{button:true,cls:(sel.includes(c)?'sel ':'')+(dl?'deal ':'')+(G.phase==='play'&&C.val(c)+cnt>31?'no':''),style:`--i:${i};--r:${((i-(m-1)/2)*per).toFixed(1)}deg;--ov:${m>4?m>5?'-5.200vw':'-2vw':'4px'};${innerWidth>500&&m>4?'--ov:-8px;':''}`})).join(''))}
+function drawShows(){const n=N(),w=C.counting(G),box=$('#shows');
+  const panel=(p,crib,done,ix)=>{const cs=C.sort(crib?G.crib:G.kept[p]),s=C.scoreHand(cs,G.starter,crib);let run=0;
+    return`<article class="sh" data-ix="${ix}" style="--c:${A.HEX[p]};--t:${A.TINT[p]}"><header>${crib?A.basket():A.fruit(p)}<span>${p===me?'Your':esc(n[p])+'’s'} ${crib?'crib':'hand'}</span>${done?`<b>+${s.total}</b>`:''}</header><div class="cs">${cs.map(c=>crib&&!done?A.back():A.card(c)).join('')}${A.card(G.starter,{cls:'st'})}</div>${done?`<div class="ch">${s.items.map((x,i)=>{run+=x.pts;return`<button data-cs="${x.cards.join(' ')}" style="--i:${i}">${x.w} ${x.w==='fifteen'?'':i?'is ':''}${run}</button>`}).join('')||'<span class="msg">Not a single point</span>'}</div>`:''}</article>`};
+  const list=G.show.done.map((d,i)=>[d.p,d.crib,true,i]);if(w&&G.status==='playing')list.push([w.p,w.crib,false,list.length]);
+  const sig=G.id+G.hand;if(box.__sig!==sig){box.__sig=sig;box.innerHTML='';box.__h=[]}
+  list.forEach((x,i)=>{const h=panel(...x);if(box.__h[i]===h)return;box.__h[i]=h;const t=document.createElement('template');t.innerHTML=h;if(box.children[i])box.children[i].replaceWith(t.content);else box.appendChild(t.content);
+    // only the newest hand stays open, so the peg board stays in view
+    [...box.children].forEach((c,k)=>c.classList.toggle('shut',k<i));
+    if(i)setTimeout(()=>$('#go').scrollIntoView({block:'end',behavior:reduce()?'auto':'smooth'}),60)})}
+$('#shows').addEventListener('click',e=>{const hd=e.target.closest('.sh header');if(hd){hd.parentNode.classList.toggle('shut');return}
+  const b=e.target.closest('[data-cs]');if(!b)return;const a=b.closest('.sh'),was=b.classList.contains('on');a.querySelectorAll('.on,.up').forEach(x=>x.classList.remove('on','up'));if(was)return;b.classList.add('on');b.dataset.cs.split(' ').forEach(c=>a.querySelector(`[data-c="${c}"]`).classList.add('up'))});
+
+// ---- the end, and saving to the scoreboard ----
+function endScreen(){if(!G||G.status!=='done')return;const w=G.winner,n=N(),sk=G.score.map((s,p)=>p===w?0:C.skunk(s)),any=Math.max(...sk);
+  $('#ebody').innerHTML=`<div>${A.fruit(w)}</div><h3 id="et">${w===me?'You won!':esc(n[w])+' won'}</h3><p style="margin:0">${any===2?'A double skunk. Open a window.':any?(sk[me]?'You got skunked. It’ll wash off.':'And somebody got skunked.'):w===me?'The whole picnic is yours.':'So close. Same blanket tomorrow?'}</p><div class="fs">${n.map((m,p)=>`<div class="f">${A.fruit(p)}<span>${esc(m)}</span>${sk[p]?A.skunk():''}<b>${G.score[p]}</b></div>`).join('')}</div><div class="sv" id="sv"></div>`;
+  drawSave();$('#edlg').hidden=false;if(w===me)burst($('#ebody .fruit'),[A.fruit(w)],26)}
+function drawSave(){const e=$('#sv');if(!e)return;e.innerHTML=G&&G.logged?'Saved to the scoreboard':saveState==='saving'?'Saving to the scoreboard…':`<button class="btn go" id="sb">${saveState==='failed'?'Couldn’t save. Try again':'Save to the scoreboard'}</button>`;const b=$('#sb');if(b)b.onclick=saveScore;if(!$('#table').hidden)render()}
+// The phone that makes the winning move saves the result by itself. The id is the game's own, so it can never be saved twice.
+async function saveScore(){if(!G||G.status!=='done'||G.logged||saveState==='saving')return;const g=G;saveState='saving';drawSave();
+  try{const j=await call({action:'add',entry:{id:'g'+g.id,d:day(),s:g.score,t:Date.now(),note:`played on phones · ${g.hand} deal${g.hand===1?'':'s'}`}});if(!j.ok)throw j.error;ls.set(K.cache,j.entries);
+    for(let k=0;k<4&&G&&G.id===g.id&&!G.logged;k++){if(await act({t:'logged'}))break;await new Promise(r=>setTimeout(r,800))}
+    if(G&&G.id===g.id)G.logged=true;saveState=''}
+  catch(e){saveState='failed';if(e==='bad_key')badKey()}drawSave()}
+async function move(a){const ok=await act(a);if(ok&&G&&G.status==='done'&&!G.logged)saveScore();return ok}
+function newGame(){$('#edlg').hidden=$('#ndlg').hidden=true;saveState='';act({t:'new',old:G?G.id:null,id:Date.now().toString(36),names})}
+
+// ---- taps ----
+const NOPE={turn:['Patience! It’s {o}’s turn','{o} is thinking. Shh','Paws off, not your turn','Have a sandwich while you wait'],big:['That goes over 31','Too big! Try a smaller one'],crib:['No peeking in the basket!','The basket stays shut until the end','Hands out of the basket'],peek:['Those are {o}’s cards!','Nice try, spy','Eyes on your own picnic']};
+function nope(el,kind,o){toast(pick(NOPE[kind]).replace('{o}',o||''));if(el&&!reduce())el.animate([0,-7,6,-4,3,0].map(x=>({translate:x+'px 0'})),{duration:400})}
+$('#hand').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+  if(G.phase==='throw'){if(G.kept[me])return nope(b,'turn',N().find((_,p)=>!G.kept[p]));const T=C.throwCount(N().length);sel=sel.includes(c)?sel.filter(x=>x!==c):sel.concat(c).slice(-T)}
+  else if(G.phase==='play'){if(G.turn!==me)return nope(b,'turn',N()[G.turn]);if(C.val(c)+C.count(G)>31)return nope(b,'big');sel=sel[0]===c?[]:[c]}
+  render()});
+$('#go').onclick=()=>{if(busy)return;const p=G.phase;
+  if(p==='throw')move({t:'throw',cards:sel.slice()});else if(p==='play')move({t:'play',card:sel[0]});
+  else if(p==='show')move(C.counting(G)?{t:'count',step:G.show.step}:{t:'deal',hand:G.hand});else newGame()};
+$('#others').addEventListener('click',e=>{const h=e.target.closest('[data-hide]');if(h){hiddenSay.add(h.dataset.hide);ls.set('cb-said-'+BID,[...hiddenSay].slice(-20));render();return}const b=e.target.closest('.backs');if(b&&b.children.length)nope(b,'peek',N()[b.closest('.pp').dataset.p])});
+$('#bkt').addEventListener('click',e=>{if(e.target.closest('.bk'))nope(e.target.closest('.bk'),'crib')});
+$('#seats').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=+b.dataset.me;ls.set(K.seat,me);render();load()});
+$('#dealbtn').onclick=newGame;$('#again').onclick=newGame;$('#nyes').onclick=newGame;$('#ng').onclick=()=>{if(G&&G.status==='playing')$('#ndlg').hidden=false;else newGame()};
+$('#hlp').onclick=()=>{$('#hdlg').hidden=false};
+$('#inv').onclick=async()=>{const url=location.origin+location.pathname+'?b='+encodeURIComponent(BID),text=`Cribbage? ${board?board.name+'. ':''}You’ll need the board’s passcode.`;try{if(navigator.share)await navigator.share({title:'Cribbage on Adda',text,url});else{await navigator.clipboard.writeText(url);toast('Link copied. Send it with the passcode')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share the link. Copy it from the address bar')}};
+const LINES=['Fifteen two and the rest won’t do','I smell a skunk','That crib is going to be delicious','You call that a hand?','Peg faster, I’m getting old','Thanks for the pair, sweetie','Is that a 19 hand I see?','Someone’s stuck in the street','Loser packs up the picnic','Go? Go where?'];
+$('#lines').innerHTML=LINES.map(l=>`<button type="button">${l}</button>`).join('');
+async function say(m){m=m.trim();if(!m)return;$('#sdlg').hidden=true;$('#sin').value='';const sid=Date.now().toString(36);for(let k=0;k<4;k++){if(await act({t:'say',sid,m}))return toast('Sent');await new Promise(r=>setTimeout(r,500))}toast('Couldn’t send that, try again')}
+$('#lines').addEventListener('click',e=>{const b=e.target.closest('button');if(b)say(b.textContent)});$('#sform').addEventListener('submit',e=>{e.preventDefault();say($('#sin').value)});
+$('#mine').addEventListener('click',e=>{if(e.target.closest('#tease'))$('#sdlg').hidden=false});
+const DL=['#sdlg','#ndlg','#edlg','#hdlg'];DL.forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s)||e.target.closest('[data-shut]'))$(s).hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')DL.forEach(s=>{$(s).hidden=true})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},3000);
+render();if(API){loadBoard();load()}
+}
+</script>
+</body>
+</html>

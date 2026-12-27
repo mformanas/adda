@@ -21,6 +21,11 @@ Adda is a home for your game scoreboards. Each game has its own page (Rummy is t
 | `chess/levels.js` | The 1–10 difficulty scale for computer boards |
 | `chess/ai.js` | Adda's own chess engine for levels 1–3 (runs on the phone) |
 | `chess/engine/` | Stockfish 18 lite (single-threaded WASM, GPL-3.0, see stockfish-COPYING.txt) for levels 4–10 |
+| `cribbage/index.html` | Cribbage: all cribbage dashboards, new (2 or 3 players) and delete |
+| `cribbage/board.html?b=<id>` | One cribbage dashboard: wins, skunks, every game drawn as a peg track, add a game by hand |
+| `cribbage/play.html?b=<id>` | Play cribbage, each player on their own phone |
+| `cribbage/cribbage.js` | Cribbage rules: dealing, pegging, counting hands |
+| `cribbage/art.js`, `cribbage/picnic.css`, `cribbage/common.js` | The picnic look (fruit pegs, basket, skunk, peg board, cards) and shared page code |
 | `play.html` | Old link, now forwards to the Leah vs Manas table |
 
 ## How the Google Sheet is organised
@@ -70,3 +75,11 @@ Tap **Play a game** on a dashboard. Each player opens it on their own phone and 
 - **Call Rummy** when your 10 cards form a run of 4 plus two runs or sets of 3.
 - Everyone else counts their cards. With a run of 4, those 4 cards are free, and so is any run or set of exactly 3; every other card counts, including extra cards on a longer run (2-3-4-5-6-7 frees four, the other two count). Without a run of 4, every card counts. A = 1, J = 11, Q = 12, K = 13.
 - After a game, tap **Add to scoreboard** to log it as a hand on that dashboard.
+
+## Playing Cribbage on your phones
+
+- 2 players: 6 cards each, throw 2 into the crib. 3 players: 5 cards each plus 1 dealt to the crib, throw 1. First to 121.
+- "Go" is called automatically, and hands are counted for you when their owner taps **Count my hand**. The dealer counts last, then the crib.
+- When someone reaches 121, the winning phone saves the game by itself. It's one row in **Scores** with each player's final peg score (the winner has 121) and a note such as `played on phones · 9 deals`.
+- Losing with under 91 is a skunk, under 61 a double skunk. Both are worked out from the scores, so they aren't stored.
+- **Switching it on:** the live Apps Script needs the `cribbage` line in `GAMES` (see `apps-script/Code.gs`). Add that one line in the Apps Script editor, keep your own `PASSCODE`, then **Deploy → Manage deployments → pencil → New version → Deploy**.

@@ -27,6 +27,7 @@ const PASSCODE = 'CHANGE-ME';
 const GAMES = {
   rummy: { name: 'Rummy', minPlayers: 2, maxPlayers: 3, lowWins: true },
   chess: { name: 'Chess', minPlayers: 2, maxPlayers: 2, lowWins: false }, // win = 1, draw = ½ each
+  cribbage: { name: 'Cribbage', minPlayers: 2, maxPlayers: 3, lowWins: false }, // final peg scores, the winner has 121
 };
 const MAX_PLAYERS = 3;
 const LEGACY_BOARD = 'leah-manas';

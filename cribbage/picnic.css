@@ -1,0 +1,43 @@
+/* VOICE: a card game on a picnic blanket, unhurried and a bit cheeky
+   IDEA: the peg board is the hero; your peg is a piece of fruit, the crib is the picnic basket, and a skunk waits at hole 91
+   COLOUR and TYPE: pale blue gingham, maple wood, strawberry / blueberry / lemon for the players, navy ink; Grandstander for headings and numbers, Figtree for text */
+:root{color-scheme:light;--ink:#22315c;--mut:#5b688e;--cloth:#f4f8fd;--check:rgb(92 140 214/.1);--wood:#edc083;--wood2:#d79f58;--red:#e5484d;--blue:#5468d4;--lemon:#ffcf33;--leaf:#4fae5b;--card:#fff;--line:#c9d6ec;
+  --disp:Grandstander,'Trebuchet MS',sans-serif;--txt:Figtree,system-ui,sans-serif;--spring:cubic-bezier(.3,1.5,.5,1)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:500 16px/1.45 var(--txt);overflow-x:clip;background:repeating-linear-gradient(0deg,var(--check) 0 22px,transparent 22px 44px),repeating-linear-gradient(90deg,var(--check) 0 22px,transparent 22px 44px),var(--cloth)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--disp);font-weight:700;margin:0;line-height:1.1;text-wrap:balance;overflow-wrap:anywhere}
+.fruit,.basket,.skunk{display:block;flex:none}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
+.lnk{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:700;text-decoration:none}.lnk:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 16px/1.1 var(--disp);text-decoration:none;box-shadow:inset 0 0 0 2px var(--line);transition:transform .15s}
+.btn.go{background:var(--ink);color:#fff;box-shadow:0 4px 0 #111b3a}
+.btn.red{background:#c9343a;color:#fff;box-shadow:0 4px 0 #8f1f26}
+.btn:not(:disabled):active{transform:translateY(3px)}.btn:disabled{background:#e4ebf7;color:var(--mut);box-shadow:none;cursor:default}
+.wood{background:linear-gradient(180deg,#f3cb92,var(--wood));border-radius:20px;box-shadow:0 5px 0 var(--wood2),0 12px 22px rgb(60 70 110/.16)}
+.sheet{background:#fff;border-radius:20px;box-shadow:0 8px 22px rgb(60 70 110/.12)}
+.msg{color:var(--mut);text-align:center}
+/* playing cards */
+.card{--w:var(--cw,56px);position:relative;display:inline-block;flex:none;width:var(--w);height:calc(var(--w)*1.4);border:0;padding:0;border-radius:calc(var(--w)*.15);background:var(--card);color:var(--ink);box-shadow:0 0 0 1.500px rgb(34 49 92/.22),0 4px 9px rgb(34 49 92/.2);user-select:none;-webkit-user-select:none;vertical-align:top}
+.card.r{color:#cf2e35}
+.card b{position:absolute;left:calc(var(--w)*.1);top:calc(var(--w)*.1);font:700 calc(var(--w)*.4)/1 var(--disp);letter-spacing:-.04em}
+.card i{position:absolute;left:calc(var(--w)*.1);top:calc(var(--w)*.5);font:400 calc(var(--w)*.27)/1 Georgia,serif}
+.card em{position:absolute;right:calc(var(--w)*.09);bottom:calc(var(--w)*.09);font:400 calc(var(--w)*.62)/.9 Georgia,serif}
+.card.back{background:radial-gradient(ellipse 14% 20% at 50% 50%,#ffe7a3 95%,transparent) 0 0/calc(var(--w)*.25) calc(var(--w)*.28),radial-gradient(ellipse 14% 20% at 50% 50%,#ffe7a3 95%,transparent) calc(var(--w)*.125) calc(var(--w)*.14)/calc(var(--w)*.25) calc(var(--w)*.28),var(--red);box-shadow:inset 0 0 0 calc(var(--w)*.07) #fff,0 0 0 1.500px rgb(34 49 92/.22),0 3px 7px rgb(34 49 92/.2)}
+/* dialogs */
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgb(34 49 92/.45);overflow:auto}
+.box{width:min(430px,100%);background:#fff;border-radius:22px;padding:22px;box-shadow:0 20px 50px rgb(34 49 92/.35);animation:pop .35s var(--spring)}
+@keyframes pop{from{transform:translateY(24px) scale(.94);opacity:0}}
+.box h3{font-size:24px;margin-bottom:6px}.box p{margin:0 0 14px;color:var(--mut)}
+.box form,form.box{display:grid;gap:12px}.box form p,form.box p,form.box h3{margin:0}
+label,.lab{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}
+input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;color:var(--ink);font-size:16px;-webkit-appearance:none;appearance:none}
+.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.err{color:#b3262d!important;font-weight:700;font-size:14px;min-height:1.3em}.err:empty{display:none}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,200%);max-width:calc(100vw - 32px);display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:600;transition:transform .3s var(--spring),visibility .3s;visibility:hidden}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+.toast button{border:0;border-radius:9px;min-height:32px;padding:0 12px;background:var(--lemon);color:var(--ink);font-weight:700}
+.bit{position:fixed;z-index:55;width:26px;height:26px;pointer-events:none}.bit svg{width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

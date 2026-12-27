@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cribbage · Adda</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C6.500 19 3 13.500 4 9.500 4.800 6.500 8 6 12 7.500 16 6 19.200 6.500 20 9.500 21 13.500 17.500 19 12 22Z' fill='%23e5484d'/%3E%3Cpath d='M12 8C9.500 8.500 7.500 7.500 6.500 5.500 8.500 5 10 5 11 5.500L12 2.500 13 5.500C14 5 15.500 5 17.500 5.500 16.500 7.500 14.500 8.500 12 8Z' fill='%234fae5b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="picnic.css?v=1">
+<script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
+<script src="cribbage.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<style>
+h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 0 16px}
+.tabs{display:flex;justify-content:center;gap:4px;margin:0 auto 18px;padding:4px;border-radius:14px;background:#fff;width:fit-content;box-shadow:0 0 0 2px var(--line)}
+.tabs button{border:0;background:none;border-radius:10px;min-height:38px;padding:0 13px;font-weight:700;font-size:15px;color:var(--mut)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.face{padding:18px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.pl{position:relative;border:0;background:#fff6e2;border-radius:16px;padding:14px 8px;display:grid;justify-items:center;gap:4px;text-align:center}
+.pl .fruit{width:58px}.pl .nm{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl b{font:800 clamp(46px,12vw,70px)/.95 var(--disp)}.pl small{color:var(--mut);font-weight:600;font-size:14px}
+.pl.lead{background:#fff;box-shadow:0 0 0 2.500px var(--ink)}
+.cta{display:flex;justify-content:center;margin:22px 0 28px}.cta .btn{min-height:56px;font-size:20px;padding:0 30px}.cta .fruit{width:28px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:18px 24px;padding:20px 22px;margin:0 0 22px}
+@media(max-width:480px){.facts{grid-template-columns:1fr 1fr}}
+.facts dt{color:var(--mut);font-size:14px;font-weight:600}.facts dd{margin:2px 0 0;font:700 20px/1.15 var(--disp);overflow-wrap:anywhere}.facts dd small{display:block;font:500 14px/1.35 var(--txt);color:var(--mut);margin-top:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.sheet.pad{padding:20px}h2{font-size:24px;margin-bottom:14px}
+.g{padding:14px 0;border-top:2px solid #e8eef8;display:grid;gap:7px}.g:first-child{border-top:0;padding-top:0}
+.gh{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);font-weight:600}.gh button{margin-left:auto;border:0;background:none;color:var(--mut);width:44px;height:36px;border-radius:10px;font-size:16px}.gh button:hover{color:#b3262d;background:#ffe9e8}
+.ln{display:grid;grid-template-columns:minmax(0,84px) minmax(0,1fr) 38px;gap:9px;align-items:center;font-weight:600;font-size:15px}
+.ln>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ln>b{font:700 18px/1 var(--disp);text-align:right}.ln.w>span{font-weight:700}
+.tr{position:relative;height:12px;border-radius:6px;background:radial-gradient(circle,#c79a5f 1.500px,transparent 2px) 0 50%/8.26% 100%,#f7e3c1}
+.tr i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--c)}
+.tr s{position:absolute;top:-2px;bottom:-2px;left:75.200%;border-left:2px dashed var(--ink);opacity:.55}
+.tr .fruit{position:absolute;top:-6px;width:23px;margin-left:-12px}
+.tr .skunk{position:absolute;right:0;top:-9px;width:29px}
+.log{display:grid;gap:12px}.li{display:grid;grid-template-columns:30px minmax(0,1fr) 84px;gap:9px;align-items:center;font-weight:700}.li .fruit{width:30px}.li input{text-align:center;font:700 20px var(--disp)}.li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mut);margin:0;padding:10px 0 4px}
+.foot{text-align:center;color:var(--mut);font-size:14px;padding:24px 0 40px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap" id="page">
+  <div class="bar"><a class="lnk" href="./">‹ Cribbage</a><a class="lnk" href="../">Adda</a></div>
+  <h1 id="title">Cribbage</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="Time period"><button data-v="all">All</button><button data-v="year">Year</button><button data-v="month">Month</button><button data-v="week">Week</button></div>
+  <div class="face wood" id="face"></div>
+  <div class="cta"><a class="btn red" id="playlink">Play a game</a></div>
+  <dl class="facts sheet" id="facts"></dl>
+  <div class="grid">
+    <section class="sheet pad"><h2>Games</h2><div id="hist"></div><button class="btn" id="more" hidden style="margin-top:12px"></button></section>
+    <section class="sheet pad"><h2>Add a game</h2><form class="log" id="lf" autocomplete="off"><p style="margin:0;color:var(--mut)">Played with a real board? Enter where everyone’s peg ended up. The winner has 121.</p><div id="lins" style="display:grid;gap:8px"></div><label>Date<input type="date" id="din" required></label><p class="err" id="lerr" role="alert" style="margin:0"></p><button class="btn go">Save game</button></form></section>
+  </div>
+  <p class="foot" id="sync"></p>
+</div>
+<section class="wrap" id="missing" hidden style="text-align:center;padding-top:80px"><h1>This board isn’t set up</h1><a class="btn go" href="./">See all cribbage boards</a></section>
+<div class="modal" id="ddlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div class="box"><h3 id="dt">Delete this game?</h3><p id="dm"></p><div class="row"><button class="btn" id="dno">Keep it</button><button class="btn red" id="dyes">Delete game</button></div></div></div>
+<div class="modal" id="kdlg" hidden role="dialog" aria-modal="true" aria-labelledby="kt"><form class="box" id="kform"><h3 id="kt">Passcode</h3><p id="kmsg"></p><input id="kin" type="password" autocomplete="current-password" aria-label="Passcode"><div class="row"><button type="button" class="btn" id="kno">Not now</button><button class="btn go">Save passcode</button></div></form></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const {$,API,ls,esc,get,post,toast,burst,reduce,day,keys}=Kit,A=Picnic,C=Crib;
+const BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
+const K=keys(BID),norm=e=>({id:String(e.id),d:String(e.d),s:(e.s||[]).map(Number),t:Number(e.t)||0,note:e.note||''});
+let board=ls.get(K.info,null),entries=(ls.get(K.cache,[])||[]).map(norm),queue=ls.get(K.queue,[]),view='all',all=false,flushing=false,noFallback=false,delId=null,gone=false;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+$('#din').value=day();$('#playlink').href='play.html?b='+encodeURIComponent(BID);
+const since=()=>{const t=new Date();return view==='week'?day(new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7)):view==='month'?day(new Date(t.getFullYear(),t.getMonth(),1)):view==='year'?t.getFullYear()+'-01-01':''};
+const winner=e=>e.s.indexOf(Math.max(...e.s)),losers=e=>e.s.filter((_,i)=>i!==winner(e));
+const list=()=>entries.filter(e=>e.d>=since()).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+
+function render(){if(!board)return;const N=board.players,l=list(),w=N.map((_,i)=>l.filter(e=>winner(e)===i).length),mx=Math.max(...w),solo=mx&&w.filter(x=>x===mx).length===1;
+  document.title=`${board.name} · Cribbage · Adda`;$('#title').textContent=board.name;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  $('#face').style.setProperty('--n',N.length);
+  $('#face').innerHTML=N.map((n,i)=>`<button class="pl${solo&&w[i]===mx?' lead':''}" data-p="${i}" aria-label="${esc(n)}, ${plural(w[i],'win')}">${A.fruit(i)}<span class="nm">${esc(n)}</span><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></button>`).join('');
+  // facts
+  let run={p:-1,n:0};l.forEach(e=>{const x=winner(e);run=run.p===x?{p:x,n:run.n+1}:{p:x,n:1}});
+  const sk=N.map((_,i)=>l.reduce((a,e)=>a+(winner(e)===i?0:e.s[i]<91?1:0),0)),tot=sk.reduce((a,b)=>a+b,0),most=sk.indexOf(Math.max(...sk));
+  const gap=e=>121-Math.max(...losers(e)),close=l.length?l.reduce((a,b)=>gap(b)<=gap(a)?b:a):null,big=l.length?l.reduce((a,b)=>gap(b)>gap(a)?b:a):null;
+  const f=l.length?[['Games played',l.length,''],['On a roll',run.n>1?`${esc(N[run.p])} × ${run.n}`:esc(N[run.p]),run.n>1?'wins in a row':'won the last one'],['Skunked',tot,tot?`${esc(N[most])} most, ${plural(sk[most],'time')}`:'Everyone smells lovely'],['Closest finish','by '+gap(close),esc(N[winner(close)])+' just made it'],['Biggest win','by '+gap(big),esc(N[winner(big)])]]:[];
+  $('#facts').hidden=!f.length;$('#facts').innerHTML=f.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:''}</dd></div>`).join('');
+  // games: every one drawn as a little peg track
+  const rev=l.slice().reverse(),sh=all?rev:rev.slice(0,10);
+  $('#hist').innerHTML=sh.length?sh.map(e=>`<div class="g"><div class="gh"><span>${parse(e.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${e.note?' · '+esc(e.note):''}</span><button data-del="${esc(e.id)}" aria-label="Delete this game">✕</button></div>${N.map((n,i)=>{const s=e.s[i]||0,win=winner(e)===i,k=win?0:C.skunk(s);return`<div class="ln${win?' w':''}"><span>${esc(n)}</span><div class="tr" style="--c:${A.HEX[i]}"><i style="width:${s/1.21}%"></i>${k?A.skunk():'<s></s>'}<span style="position:absolute;left:${Math.max(3,Math.min(97,s/1.21))}%;top:0">${A.fruit(i)}</span></div><b>${s}</b></div>`}).join('')}</div>`).join(''):`<p class="empty">${view==='all'?'No games yet. Play one and it shows up here.':'No games in this period.'}</p>`;
+  $('#more').hidden=all||rev.length<=10;$('#more').textContent=`Show all ${rev.length}`;
+  if($('#lins').children.length!==N.length)$('#lins').innerHTML=N.map((n,i)=>`<label class="li" style="color:var(--ink);font-size:16px">${A.fruit(i)}<span>${esc(n)}</span><input data-s="${i}" inputmode="numeric" maxlength="3" required aria-label="${esc(n)}’s final score"></label>`).join('')}
+
+// ---- saving: changes queue up on this phone and go to the Google Sheet in order ----
+const myKey=()=>ls.get(K.key,'')||(noFallback?'':ls.get('st-key',''));
+const keep=()=>{ls.set(K.cache,entries);ls.set(K.queue,queue);if(board)ls.set(K.info,board)};
+function adopt(j){if(j.board)board=j.board;if(Array.isArray(j.entries)&&!queue.length)entries=j.entries.map(norm);keep();render()}
+async function flush(){if(!API||flushing||!queue.length)return;if(!myKey())return ask();flushing=true;$('#sync').textContent='Saving…';
+  try{while(queue.length){const r=await post({...queue[0],board:BID,key:myKey()});
+      if(!r.ok&&r.error==='bad_key'){if(ls.get(K.key,''))ls.set(K.key,'');else noFallback=true;ask(true);$('#sync').textContent='Not saved yet: passcode needed';return}
+      if(!r.ok&&r.error==='busy')throw 0;
+      if(!r.ok)toast('The sheet didn’t accept that change');
+      queue.shift();keep();if(!queue.length){if(r.ok)adopt(r);else setTimeout(pull,0)}}
+    $('#sync').textContent='Saved in the Google Sheet'}
+  catch(e){$('#sync').textContent='Offline. It will save when the sheet is reachable';setTimeout(flush,15000)}finally{flushing=false}}
+async function pull(){if(!API||queue.length||flushing||gone)return;
+  try{const j=await get({board:BID});if(queue.length||flushing)return;if(j.error==='no_board'){gone=true;$('#page').hidden=true;$('#missing').hidden=false;return}if(j.ok){adopt(j);$('#sync').textContent='Saved in the Google Sheet'}}
+  catch(e){$('#sync').textContent='Offline. Showing the last saved games'}}
+function ask(bad){$('#kmsg').textContent=bad?'That passcode didn’t work. Try again.':`Enter the passcode for ${board?board.name:'this board'} once on this device to save games.`;$('#kdlg').hidden=false;$('#kin').focus()}
+$('#kform').addEventListener('submit',e=>{e.preventDefault();const k=$('#kin').value.trim();if(!k)return;ls.set(K.key,k);$('#kin').value='';$('#kdlg').hidden=true;flush()});$('#kno').onclick=()=>{$('#kdlg').hidden=true};
+const op=o=>{queue.push(o);keep();render();flush()};
+
+$('#lins').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
+$('#lf').addEventListener('submit',e=>{e.preventDefault();const ins=[...document.querySelectorAll('#lins input')],s=ins.map(i=>i.value===''?NaN:Number(i.value));
+  const bad=s.some(x=>!(x>=0&&x<=121))?'Scores go from 0 to 121.':s.filter(x=>x===121).length!==1?'Exactly one player finishes on 121.':'';$('#lerr').textContent=bad;if(bad)return;
+  const en={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:$('#din').value||day(),s,t:Date.now(),note:''};entries.push(en);ins.forEach(i=>{i.value=''});op({action:'add',entry:en});
+  const w=winner(en);burst($(`.pl[data-p="${w}"]`),[A.fruit(w)]);toast(`${board.players[w]} wins!${losers(en).some(x=>x<91)?' And somebody got skunked':''}`)});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;delId=b.dataset.del;const g=entries.find(x=>x.id===delId);$('#dm').textContent=board.players.map((n,i)=>`${n} ${g.s[i]||0}`).join(', ');$('#ddlg').hidden=false});
+$('#dno').onclick=()=>{$('#ddlg').hidden=true};
+$('#dyes').onclick=()=>{$('#ddlg').hidden=true;const g=entries.find(x=>x.id===delId);if(!g)return;entries=entries.filter(x=>x!==g);op({action:'delete',id:g.id});toast('Game deleted','Undo',()=>{entries.push(g);op({action:'add',entry:g})})};
+$('#ddlg').addEventListener('click',e=>{if(e.target===$('#ddlg'))$('#ddlg').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#ddlg').hidden=true});
+$('#face').addEventListener('click',e=>{const b=e.target.closest('.pl');if(!b)return;const f=b.querySelector('.fruit');if(!reduce())f.animate([{transform:'none'},{transform:'translateY(-26px) rotate(-18deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:600,easing:'ease-out'});burst(f,[A.fruit(+b.dataset.p)],8)});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;all=false;render()}});$('#more').onclick=()=>{all=true;render()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();pull()}});setInterval(()=>{if(!document.hidden)pull()},30000);
+render();if(API){flush();pull()}else $('#sync').textContent='The Google Sheet isn’t connected';
+}
+</script>
+</body>
+</html>
