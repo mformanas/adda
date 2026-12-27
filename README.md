@@ -22,7 +22,8 @@ Adda is a home for your game scoreboards. Each game has its own page (Rummy is t
 | `chess/ai.js` | Adda's own chess engine for levels 1–3 (runs on the phone) |
 | `chess/engine/` | Stockfish 18 lite (single-threaded WASM, GPL-3.0, see stockfish-COPYING.txt) for levels 4–10 |
 | `cribbage/index.html` | Cribbage: all cribbage dashboards, new (2 or 3 players) and delete |
-| `cribbage/board.html?b=<id>` | One cribbage dashboard: wins, skunks, every game drawn as a peg track, add a game by hand |
+| `cribbage/board.html?b=<id>` | One cribbage dashboard: wins, stats and charts by week, month or year, full game history with edit and delete, add a finished game |
+| `cribbage/count.html?b=<id>` | Score an in-person cribbage game: tap points as you peg, saved to the scoreboard at 121 |
 | `cribbage/play.html?b=<id>` | Play cribbage, each player on their own phone |
 | `cribbage/cribbage.js` | Cribbage rules: dealing, pegging, counting hands |
 | `cribbage/art.js`, `cribbage/picnic.css`, `cribbage/common.js` | The picnic look (fruit pegs, basket, skunk, peg board, cards) and shared page code |

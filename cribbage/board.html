@@ -41,6 +41,15 @@ h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 
 .log{display:grid;gap:12px}.li{display:grid;grid-template-columns:30px minmax(0,1fr) 84px;gap:9px;align-items:center;font-weight:700}.li .fruit{width:30px}.li input{text-align:center;font:700 20px var(--disp)}.li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--mut);margin:0;padding:10px 0 4px}
 .foot{text-align:center;color:var(--mut);font-size:14px;padding:24px 0 40px;margin:0}
+.per{display:flex;justify-content:center;margin:-8px 0 16px}.per select{min-height:44px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:700 16px var(--txt);padding:0 12px}
+.cta{gap:12px;flex-wrap:wrap}
+.chh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.chh h2{margin:0}.chh .tabs{margin:0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700;font-size:15px}.leg span{display:flex;align-items:center;gap:5px}.leg .fruit{width:22px}
+.fig{position:relative;margin-top:6px}.fig svg.plot{display:block;width:100%;height:230px;touch-action:pan-y}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap}.tip b{display:block}
+.tw{overflow-x:auto;margin-top:12px}.pst{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.pst th,.pst td{padding:8px 4px;text-align:right;border-top:2px solid #e8eef8;font-weight:600}.pst thead th{border:0;font-size:13px;color:var(--mut);line-height:1.2;vertical-align:bottom}.pst tbody th{text-align:left;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh .ed{margin-left:auto;width:auto;padding:0 10px;font-size:14px;font-weight:700}.gh .ed+button{margin-left:0}.gh .ed:hover{color:var(--ink);background:#eef3fc}
+.charts{margin-bottom:22px}
 </style>
 </head>
 <body>
@@ -48,12 +57,15 @@ h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 
   <div class="bar"><a class="lnk" href="./">‹ Cribbage</a><a class="lnk" href="../">Adda</a></div>
   <h1 id="title">Cribbage</h1>
   <div class="tabs" id="tabs" role="group" aria-label="Time period"><button data-v="all">All</button><button data-v="year">Year</button><button data-v="month">Month</button><button data-v="week">Week</button></div>
+  <div class="per" id="per" hidden><select id="psel" aria-label="Choose period"></select></div>
   <div class="face wood" id="face"></div>
-  <div class="cta"><a class="btn red" id="playlink">Play a game</a></div>
+  <div class="cta"><a class="btn red" id="playlink">Play on our phones</a><a class="btn" id="countlink">Score a real game</a></div>
   <dl class="facts sheet" id="facts"></dl>
+  <section class="sheet pad charts" id="charts"><div class="chh"><h2 id="cht">Score per game</h2><div class="tabs" id="cm" role="group" aria-label="Chart shows"><button data-m="score">Scores</button><button data-m="wins">Wins</button></div></div>
+    <div class="leg" id="leg"></div><div class="fig" id="fig"><svg class="plot" id="plot" role="img"></svg><div class="tip" id="tip" hidden></div></div><div class="tw"><table class="pst" id="pst"></table></div></section>
   <div class="grid">
     <section class="sheet pad"><h2>Games</h2><div id="hist"></div><button class="btn" id="more" hidden style="margin-top:12px"></button></section>
-    <section class="sheet pad"><h2>Add a game</h2><form class="log" id="lf" autocomplete="off"><p style="margin:0;color:var(--mut)">Played with a real board? Enter where everyone’s peg ended up. The winner has 121.</p><div id="lins" style="display:grid;gap:8px"></div><label>Date<input type="date" id="din" required></label><p class="err" id="lerr" role="alert" style="margin:0"></p><button class="btn go">Save game</button></form></section>
+    <section class="sheet pad"><h2 id="lt">Add a finished game</h2><form class="log" id="lf" autocomplete="off"><p style="margin:0;color:var(--mut)">Enter where everyone’s peg ended up. The winner has 121.</p><div id="lins" style="display:grid;gap:8px"></div><label>Date<input type="date" id="din" required></label><p class="err" id="lerr" role="alert" style="margin:0"></p><button class="btn go" id="lgo">Save game</button><button type="button" class="btn" id="lno" hidden>Cancel edit</button></form></section>
   </div>
   <p class="foot" id="sync"></p>
 </div>
@@ -66,30 +78,67 @@ h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 
 const {$,API,ls,esc,get,post,toast,burst,reduce,day,keys}=Kit,A=Picnic,C=Crib;
 const BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
 const K=keys(BID),norm=e=>({id:String(e.id),d:String(e.d),s:(e.s||[]).map(Number),t:Number(e.t)||0,note:e.note||''});
-let board=ls.get(K.info,null),entries=(ls.get(K.cache,[])||[]).map(norm),queue=ls.get(K.queue,[]),view='all',all=false,flushing=false,noFallback=false,delId=null,gone=false;
+let board=ls.get(K.info,null),entries=(ls.get(K.cache,[])||[]).map(norm),queue=ls.get(K.queue,[]),view='all',off=0,mode='score',editId=null,all=false,flushing=false,noFallback=false,delId=null,gone=false;
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-$('#din').value=day();$('#playlink').href='play.html?b='+encodeURIComponent(BID);
-const since=()=>{const t=new Date();return view==='week'?day(new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7)):view==='month'?day(new Date(t.getFullYear(),t.getMonth(),1)):view==='year'?t.getFullYear()+'-01-01':''};
+$('#din').value=day();$('#playlink').href='play.html?b='+encodeURIComponent(BID);$('#countlink').href='count.html?b='+encodeURIComponent(BID);
+// the period on show: [first day, first day after it, label]
+function range(o=off){const t=new Date(),y=t.getFullYear(),m=t.getMonth(),d=x=>x.toLocaleDateString(undefined,{month:'short',day:'numeric'});let a,b,l;
+  if(view==='week'){a=new Date(y,m,t.getDate()-(t.getDay()+6)%7+o*7);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+7);l=d(a)+' – '+d(new Date(b.getFullYear(),b.getMonth(),b.getDate()-1))+', '+b.getFullYear()}
+  else if(view==='month'){a=new Date(y,m+o,1);b=new Date(y,m+o+1,1);l=a.toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+  else if(view==='year'){a=new Date(y+o,0,1);b=new Date(y+o+1,0,1);l=String(y+o)}
+  else return['','9999','All time'];
+  return[day(a),day(b),l]}
+function periods(){$('#per').hidden=view==='all';if(view==='all')return;const first=entries.map(e=>e.d).sort()[0]||day();let h='';
+  for(let o=0;o>-600;o--){const q=range(o);h+=`<option value="${o}"${o===off?' selected':''}>${esc(q[2])}</option>`;if(q[0]<=first)break}$('#psel').innerHTML=h}
 const winner=e=>e.s.indexOf(Math.max(...e.s)),losers=e=>e.s.filter((_,i)=>i!==winner(e));
-const list=()=>entries.filter(e=>e.d>=since()).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);
+const list=()=>entries.filter(e=>{const q=range();return e.d>=q[0]&&e.d<q[1]}).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 
 function render(){if(!board)return;const N=board.players,l=list(),w=N.map((_,i)=>l.filter(e=>winner(e)===i).length),mx=Math.max(...w),solo=mx&&w.filter(x=>x===mx).length===1;
+  $('#countlink').textContent=(ls.get('cb-count-'+BID,null)||{}).log?.length?'Continue scoring':'Score a real game';
   document.title=`${board.name} · Cribbage · Adda`;$('#title').textContent=board.name;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
-  $('#face').style.setProperty('--n',N.length);
+  periods();$('#face').style.setProperty('--n',N.length);
   $('#face').innerHTML=N.map((n,i)=>`<button class="pl${solo&&w[i]===mx?' lead':''}" data-p="${i}" aria-label="${esc(n)}, ${plural(w[i],'win')}">${A.fruit(i)}<span class="nm">${esc(n)}</span><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></button>`).join('');
   // facts
   let run={p:-1,n:0};l.forEach(e=>{const x=winner(e);run=run.p===x?{p:x,n:run.n+1}:{p:x,n:1}});
-  const sk=N.map((_,i)=>l.reduce((a,e)=>a+(winner(e)===i?0:e.s[i]<91?1:0),0)),tot=sk.reduce((a,b)=>a+b,0),most=sk.indexOf(Math.max(...sk));
+  const sk=N.map((_,i)=>l.reduce((a,e)=>a+(winner(e)===i?0:e.s[i]<91?1:0),0)),tot=sk.reduce((a,b)=>a+b,0);
   const gap=e=>121-Math.max(...losers(e)),close=l.length?l.reduce((a,b)=>gap(b)<=gap(a)?b:a):null,big=l.length?l.reduce((a,b)=>gap(b)>gap(a)?b:a):null;
-  const f=l.length?[['Games played',l.length,''],['On a roll',run.n>1?`${esc(N[run.p])} × ${run.n}`:esc(N[run.p]),run.n>1?'wins in a row':'won the last one'],['Skunked',tot,tot?`${esc(N[most])} most, ${plural(sk[most],'time')}`:'Everyone smells lovely'],['Closest finish','by '+gap(close),esc(N[winner(close)])+' just made it'],['Biggest win','by '+gap(big),esc(N[winner(big)])]]:[];
+  const f=l.length?[['Games played',l.length,''],['On a roll',run.n>1?`${esc(N[run.p])} × ${run.n}`:esc(N[run.p]),run.n>1?'wins in a row':'won the last one'],['Skunked',tot,tot?N.map((m,i)=>sk[i]?`${esc(m)} ${sk[i]}`:'').filter(Boolean).join(', '):'Everyone smells lovely'],['Closest finish','by '+gap(close),esc(N[winner(close)])+' just made it'],['Biggest win','by '+gap(big),esc(N[winner(big)])]]:[];
   $('#facts').hidden=!f.length;$('#facts').innerHTML=f.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:''}</dd></div>`).join('');
+  stats(l,N);draw(l,N);
   // games: every one drawn as a little peg track
   const rev=l.slice().reverse(),sh=all?rev:rev.slice(0,10);
-  $('#hist').innerHTML=sh.length?sh.map(e=>`<div class="g"><div class="gh"><span>${parse(e.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${e.note?' · '+esc(e.note):''}</span><button data-del="${esc(e.id)}" aria-label="Delete this game">✕</button></div>${N.map((n,i)=>{const s=e.s[i]||0,win=winner(e)===i,k=win?0:C.skunk(s);return`<div class="ln${win?' w':''}"><span>${esc(n)}</span><div class="tr" style="--c:${A.HEX[i]}"><i style="width:${s/1.21}%"></i>${k?A.skunk():'<s></s>'}<span style="position:absolute;left:${Math.max(3,Math.min(97,s/1.21))}%;top:0">${A.fruit(i)}</span></div><b>${s}</b></div>`}).join('')}</div>`).join(''):`<p class="empty">${view==='all'?'No games yet. Play one and it shows up here.':'No games in this period.'}</p>`;
+  $('#hist').innerHTML=sh.length?sh.map(e=>`<div class="g"><div class="gh"><span>${parse(e.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${e.note?' · '+esc(e.note):''}</span><button class="ed" data-edit="${esc(e.id)}">Edit</button><button data-del="${esc(e.id)}" aria-label="Delete this game">✕</button></div>${N.map((n,i)=>{const s=e.s[i]||0,win=winner(e)===i,k=win?0:C.skunk(s);return`<div class="ln${win?' w':''}"><span>${esc(n)}</span><div class="tr" style="--c:${A.HEX[i]}"><i style="width:${s/1.21}%"></i>${k?A.skunk():'<s></s>'}<span style="position:absolute;left:${Math.max(3,Math.min(97,s/1.21))}%;top:0">${A.fruit(i)}</span></div><b>${s}</b></div>`}).join('')}</div>`).join(''):`<p class="empty">${view==='all'?'No games yet. Play one and it shows up here.':'No games in this period.'}</p>`;
   $('#more').hidden=all||rev.length<=10;$('#more').textContent=`Show all ${rev.length}`;
   if($('#lins').children.length!==N.length)$('#lins').innerHTML=N.map((n,i)=>`<label class="li" style="color:var(--ink);font-size:16px">${A.fruit(i)}<span>${esc(n)}</span><input data-s="${i}" inputmode="numeric" maxlength="3" required aria-label="${esc(n)}’s final score"></label>`).join('')}
+
+// ---- per-player stats and the chart ----
+function stats(l,N){$('#charts').hidden=!l.length;if(!l.length)return;const best=N.map(()=>0),big=N.map(()=>0);let run=0,who=-1;
+  l.forEach(e=>{const w=winner(e);run=w===who?run+1:1;who=w;best[w]=Math.max(best[w],run);big[w]=Math.max(big[w],121-Math.max(...losers(e)))});
+  $('#pst').innerHTML='<thead><tr><th style="text-align:left">Player</th><th>Average score</th><th>Best streak</th><th>Biggest win</th><th>Times skunked</th></tr></thead><tbody>'+N.map((n,i)=>`<tr><th scope="row">${esc(n)}</th><td>${Math.round(l.reduce((a,e)=>a+(e.s[i]||0),0)/l.length)}</td><td>${best[i]}</td><td>${big[i]?'by '+big[i]:'–'}</td><td>${l.filter(e=>winner(e)!==i&&e.s[i]<91).length}</td></tr>`).join('')+'</tbody>'}
+let geo=null;
+function draw(l,N){const el=$('#plot'),W=el.clientWidth,H=230;if(!l.length||!W)return;
+  document.querySelectorAll('#cm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('#cht').textContent=mode==='score'?'Score per game':'Wins so far';
+  $('#leg').innerHTML=N.map((n,i)=>`<span>${A.fruit(i)}${esc(n)}</span>`).join('');
+  const w=N.map(()=>0),rows=l.map(e=>{w[winner(e)]++;return mode==='score'?N.map((_,i)=>e.s[i]||0):w.slice()}),n=rows.length;
+  const mx=mode==='score'?121:Math.max(1,...w),L=30,R=18,T=18,B=26,x=i=>n===1?(L+W-R)/2:L+12+(W-L-R-12)*i/(n-1),y=v=>T+(H-T-B)*(1-v/mx),st=Math.max(1,Math.ceil(mx/4));let o='';
+  const ticks=mode==='score'?[0,30,60,91,121]:Array.from({length:Math.floor(mx/st)+1},(_,k)=>k*st);
+  ticks.forEach(v=>{const sk=mode==='score'&&v===91;o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${sk?'#22315c':'#dfe7f4'}" ${sk?'stroke-dasharray="4 4" opacity=".6"':''}/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" font-weight="600" fill="#5b688e">${v}</text>`});
+  if(mode==='score')o+=`<text x="${W-R}" y="${y(91)+14}" text-anchor="end" font-size="12" font-weight="600" fill="#5b688e">skunk line</text>`;
+  const many=(W-L-R)/n<19;
+  N.forEach((_,i)=>{o+=`<polyline points="${rows.map((q,k)=>x(k)+','+y(q[i])).join(' ')}" fill="none" stroke="${['#d63a40','#5468d4','#dba400'][i]}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>`});
+  // when two pegs land on the same spot, nudge them apart so both can be seen
+  rows.forEach((q,k)=>N.forEach((_,i)=>{const same=N.map((_,j)=>j).filter(j=>Math.abs(y(q[j])-y(q[i]))<5),dx=(same.indexOf(i)-(same.length-1)/2)*(many?0:9);
+    o+=many&&k<n-1?'':A.fruit(i).replace('<svg ',`<svg x="${x(k)+dx-9}" y="${y(q[i])-10}" width="18" height="18" `)}));
+  o+=`<text x="${x(0)}" y="${H-5}" text-anchor="${n===1?'middle':'start'}" font-size="12" font-weight="600" fill="#5b688e">Game 1</text>`+(n>1?`<text x="${W-R+8}" y="${H-5}" text-anchor="end" font-size="12" font-weight="600" fill="#5b688e">Game ${n}</text>`:'')+`<line id="gd" y1="${T}" y2="${H-B}" stroke="#22315c" stroke-dasharray="2 3" opacity="0"/>`;
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('aria-label',$('#cht').textContent+'. The table below and the games list hold the numbers.');el.innerHTML=o;geo={x,n,l,rows,N,W}}
+function tip(e){if(!geo)return;const q=$('#plot').getBoundingClientRect(),px=e.clientX-q.left;let k=0;for(let i=1;i<geo.n;i++)if(Math.abs(geo.x(i)-px)<Math.abs(geo.x(k)-px))k=i;
+  const t=$('#tip');t.innerHTML=`<b>Game ${k+1}, ${parse(geo.l[k].d).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</b>${geo.N.map((n,i)=>`${esc(n)} ${geo.rows[k][i]}`).join('<br>')}`;t.hidden=false;
+  t.style.left=Math.max(0,Math.min(geo.W-t.offsetWidth,geo.x(k)>geo.W/2?geo.x(k)-t.offsetWidth-14:geo.x(k)+14))+'px';const g=$('#gd');g.setAttribute('x1',geo.x(k));g.setAttribute('x2',geo.x(k));g.setAttribute('opacity',.6)}
+['pointermove','pointerdown'].forEach(v=>$('#plot').addEventListener(v,tip));$('#plot').addEventListener('pointerleave',()=>{$('#tip').hidden=true;$('#gd')?.setAttribute('opacity',0)});
+$('#cm').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){mode=b.dataset.m;$('#tip').hidden=true;draw(list(),board.players)}});
+new ResizeObserver(()=>{if(board)draw(list(),board.players)}).observe($('#fig'));
 
 // ---- saving: changes queue up on this phone and go to the Google Sheet in order ----
 const myKey=()=>ls.get(K.key,'')||(noFallback?'':ls.get('st-key',''));
@@ -113,14 +162,19 @@ const op=o=>{queue.push(o);keep();render();flush()};
 $('#lins').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
 $('#lf').addEventListener('submit',e=>{e.preventDefault();const ins=[...document.querySelectorAll('#lins input')],s=ins.map(i=>i.value===''?NaN:Number(i.value));
   const bad=s.some(x=>!(x>=0&&x<=121))?'Scores go from 0 to 121.':s.filter(x=>x===121).length!==1?'Exactly one player finishes on 121.':'';$('#lerr').textContent=bad;if(bad)return;
+  if(editId){const g=entries.find(x=>x.id===editId),d=$('#din').value;endEdit();if(g){g.s=s;g.d=d||g.d;op({action:'update',entry:g});toast('Game updated')}return}
   const en={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:$('#din').value||day(),s,t:Date.now(),note:''};entries.push(en);ins.forEach(i=>{i.value=''});op({action:'add',entry:en});
   const w=winner(en);burst($(`.pl[data-p="${w}"]`),[A.fruit(w)]);toast(`${board.players[w]} wins!${losers(en).some(x=>x<91)?' And somebody got skunked':''}`)});
+function endEdit(){editId=null;$('#lt').textContent='Add a finished game';$('#lgo').textContent='Save game';$('#lno').hidden=true;$('#lerr').textContent='';$('#din').value=day();document.querySelectorAll('#lins input').forEach(i=>{i.value=''})}
+$('#lno').onclick=endEdit;
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const g=entries.find(x=>x.id===b.dataset.edit);if(!g)return;editId=g.id;$('#lt').textContent='Edit game';$('#lgo').textContent='Save changes';$('#lno').hidden=false;$('#lerr').textContent='';$('#din').value=g.d;
+  document.querySelectorAll('#lins input').forEach((x,i)=>{x.value=g.s[i]||0});$('#lf').scrollIntoView({behavior:reduce()?'auto':'smooth',block:'center'})});
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;delId=b.dataset.del;const g=entries.find(x=>x.id===delId);$('#dm').textContent=board.players.map((n,i)=>`${n} ${g.s[i]||0}`).join(', ');$('#ddlg').hidden=false});
 $('#dno').onclick=()=>{$('#ddlg').hidden=true};
 $('#dyes').onclick=()=>{$('#ddlg').hidden=true;const g=entries.find(x=>x.id===delId);if(!g)return;entries=entries.filter(x=>x!==g);op({action:'delete',id:g.id});toast('Game deleted','Undo',()=>{entries.push(g);op({action:'add',entry:g})})};
 $('#ddlg').addEventListener('click',e=>{if(e.target===$('#ddlg'))$('#ddlg').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#ddlg').hidden=true});
 $('#face').addEventListener('click',e=>{const b=e.target.closest('.pl');if(!b)return;const f=b.querySelector('.fruit');if(!reduce())f.animate([{transform:'none'},{transform:'translateY(-26px) rotate(-18deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:600,easing:'ease-out'});burst(f,[A.fruit(+b.dataset.p)],8)});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;all=false;render()}});$('#more').onclick=()=>{all=true;render()};
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;off=0;all=false;render()}});$('#psel').onchange=e=>{off=+e.target.value;all=false;render()};$('#more').onclick=()=>{all=true;render()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();pull()}});setInterval(()=>{if(!document.hidden)pull()},30000);
 render();if(API){flush();pull()}else $('#sync').textContent='The Google Sheet isn’t connected';
 }

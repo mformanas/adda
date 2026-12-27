@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score a real game · Cribbage · Adda</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22C6.500 19 3 13.500 4 9.500 4.800 6.500 8 6 12 7.500 16 6 19.200 6.500 20 9.500 21 13.500 17.500 19 12 22Z' fill='%23e5484d'/%3E%3Cpath d='M12 8C9.500 8.500 7.500 7.500 6.500 5.500 8.500 5 10 5 11 5.500L12 2.500 13 5.500C14 5 15.500 5 17.500 5.500 16.500 7.500 14.500 8.500 12 8Z' fill='%234fae5b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="picnic.css?v=1">
+<script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
+<script src="cribbage.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<style>
+/* A peg board for games with real cards: pick who scored, tap the points, watch the fruit hop.
+   The game in progress lives on this phone; the final score goes to the Google Sheet like any other game. */
+.app{max-width:620px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(6px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;min-height:44px}.top h1{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{border:0;background:none;font-weight:700;font-size:14px;min-height:44px;padding:0 6px}
+.brd{padding:6px}.pegs{display:block;width:100%;height:auto;max-height:30vh;overflow:visible}
+.ps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.p{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:0 0 0 2px var(--line);padding:11px 6px;display:grid;justify-items:center;gap:2px;transition:transform .2s var(--spring)}
+.p .fruit{width:36px}.p span{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p b{font:800 40px/1 var(--disp)}
+.p[aria-pressed=true]{background:var(--t);box-shadow:0 0 0 3px var(--ink);transform:translateY(-3px)}
+.ask{margin:2px 0 -2px;text-align:center;font:700 19px/1.2 var(--disp)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{min-height:52px;border:0;border-radius:14px;background:#fff;box-shadow:0 3px 0 #c3d2ea,0 0 0 1.500px var(--line);font:700 22px/1 var(--disp)}.keys button:active{transform:translateY(3px);box-shadow:0 0 0 1.500px var(--line)}
+.oth{display:flex;gap:8px}.oth input{flex:1}
+.log{padding:14px 16px}.log h2{font-size:18px;display:flex;align-items:center;justify-content:space-between;min-height:40px}.log .btn{min-height:40px;font-size:15px;padding:0 15px}
+.log ol{list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:24px minmax(0,1fr) 48px 48px;gap:8px;align-items:center;padding:7px 0;border-top:2px solid #e8eef8;font-weight:600}.log li .fruit{width:24px}.log li b,.log li i{text-align:right;font:700 17px var(--disp)}.log li i{color:var(--mut)}
+.log p{margin:6px 0 0;color:var(--mut)}
+.end{text-align:center}.end .fruit{width:84px;margin:0 auto 6px}.end .row{justify-content:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="app"><div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button id="reset">Start over</button></div>
+  <div class="brd wood" id="brd"></div><div class="ps" id="ps" role="group" aria-label="Who scored?"></div>
+  <p class="ask" id="ask" aria-live="polite"></p><div class="keys" id="keys"></div>
+  <form class="oth" id="oth" autocomplete="off"><input id="on" inputmode="numeric" maxlength="2" placeholder="Other, up to 29" aria-label="Other points, 1 to 29"><button class="btn go">Add</button></form>
+  <section class="sheet log"><h2>Points so far <button class="btn" id="undo">Undo last</button></h2><ol id="log"></ol><p id="none">Nothing pegged yet. This game stays on this phone until someone reaches 121.</p></section></div>
+<div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ef"></div><h3 id="et"></h3><p id="ep"></p><div class="row"><button class="btn" id="eundo">Undo last points</button><button class="btn red" id="esave">Save game</button></div></div></div>
+<div class="modal" id="rdlg" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="box"><h3 id="rt">Start over?</h3><p>All the points in this game are cleared and nothing is saved.</p><div class="row"><button class="btn" id="rno">Keep scoring</button><button class="btn red" id="ryes">Clear this game</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const {$,API,ls,esc,get,day,burst,reduce,toast,keys}=Kit,A=Picnic,C=Crib,BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
+const K=keys(BID),CK='cb-count-'+BID,back='board.html?b='+encodeURIComponent(BID);$('#backl').href=back;
+let board=ls.get(K.info,null),g=ls.get(CK,null),who=0,shown=null;if(!g||!Array.isArray(g.log))g={id:null,log:[]};
+const N=()=>board.players;
+function totals(l=g.log){const s=N().map(()=>0),b=N().map(()=>0);l.forEach(x=>{b[x.p]=s[x.p];s[x.p]=Math.min(121,s[x.p]+x.n)});return{s,b}}
+const won=()=>totals().s.indexOf(121);
+$('#keys').innerHTML=Array.from({length:12},(_,i)=>`<button data-n="${i+1}" aria-label="Add ${i+1}">${i+1}</button>`).join('');
+function render(){if(!board)return;const{s,b}=totals(),n=N();$('#ttl').textContent=board.name;$('#ps').style.setProperty('--n',n.length);
+  $('#brd').innerHTML=A.pegBoard(n,s,b);
+  if(shown)s.forEach((to,p)=>{const from=shown[p];if(to<=from||reduce())return;const f=[];for(let q=from;q<=to;q++){const[x,y]=A.hole(p,q,n.length);f.push({transform:`translate(${x}px,${y}px)`});if(q<to){const[u,v]=A.hole(p,q+1,n.length);f.push({transform:`translate(${(x+u)/2}px,${(y+v)/2-9}px)`})}}
+    $('#peg'+p).animate(f,{duration:Math.min(2200,220+(to-from)*130),easing:'linear'})});shown=s;
+  $('#ps').innerHTML=n.map((m,i)=>`<button class="p" data-p="${i}" aria-pressed="${i===who}" style="--t:${A.TINT[i]}">${A.fruit(i)}<span>${esc(m)}</span><b>${s[i]}</b></button>`).join('');
+  $('#ask').textContent=`Add points for ${n[who]}`;
+  const rows=g.log.map((x,i)=>({...x,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}</span><b>+${x.n}</b><i>${x.t}</i></li>`).join('');
+  $('#none').hidden=rows.length>0;$('#undo').disabled=$('#reset').disabled=!rows.length;$('#reset').style.opacity=rows.length?1:.4;
+  const w=won();$('#edlg').hidden=w<0;if(w>=0){const sk=Math.max(...s.map((x,i)=>i===w?0:C.skunk(x)));$('#ef').innerHTML=A.fruit(w);$('#et').textContent=n[w]+' won!';$('#ep').textContent=n.map((m,i)=>`${m} ${s[i]}`).join(', ')+(sk===2?'. A double skunk!':sk?'. Somebody got skunked!':'')}}
+function add(n){if(!board||won()>=0)return;if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);g.log.push({p:who,n});ls.set(CK,g);render();
+  const b=$(`.p[data-p="${who}"]`);if(!reduce())b.querySelector('.fruit').animate([{transform:'none'},{transform:'translateY(-16px) rotate(-14deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(won()>=0)burst($('#ef .fruit'),[A.fruit(who)],24)}
+function undo(){const x=g.log.pop();if(!x)return;who=x.p;ls.set(CK,g);render();toast(`Took back ${x.n} from ${N()[x.p]}`)}
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)add(+b.dataset.n)});
+$('#ps').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){who=+b.dataset.p;render()}});
+$('#on').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
+$('#oth').addEventListener('submit',e=>{e.preventDefault();const n=+$('#on').value;if(!(n>=1&&n<=29))return toast('Points go from 1 to 29');$('#on').value='';add(n)});
+$('#undo').onclick=$('#eundo').onclick=undo;$('#reset').onclick=()=>{$('#rdlg').hidden=false};$('#rno').onclick=()=>{$('#rdlg').hidden=true};
+$('#ryes').onclick=()=>{$('#rdlg').hidden=true;ls.del(CK);g={id:null,log:[]};shown=null;render()};
+// hand the result to the scoreboard page: it keeps trying until the Google Sheet has it, and asks for the passcode if needed
+$('#esave').onclick=()=>{const en={id:g.id,d:day(),s:totals().s,t:Date.now(),note:'real cards · scored on Adda'};ls.set(K.cache,(ls.get(K.cache,[])||[]).concat(en));ls.set(K.queue,(ls.get(K.queue,[])||[]).concat({action:'add',entry:en}));ls.del(CK);location.replace(back)};
+render();if(API)get({board:BID}).then(j=>{if(j.ok&&j.board){const first=!board;board=j.board;ls.set(K.info,board);if(first)render()}else if(j.error==='no_board')location.replace(back)}).catch(()=>{if(!board)toast('Couldn’t reach the Google Sheet')});
+}
+</script>
+</body>
+</html>
