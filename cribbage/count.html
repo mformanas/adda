@@ -13,7 +13,7 @@
 <script src="art.js?v=2"></script>
 <script src="common.js?v=1"></script>
 <style>
-/* A peg board for games with real cards: every player has their own keypad, tap the points, watch the fruit hop.
+/* A peg board for games with real cards: tap up each player's points for the hand, submit them together, watch the fruit hop.
    The game in progress lives on this phone; the final score goes to the Google Sheet like any other game. */
 .app{max-width:620px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(6px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;min-height:44px}.top h1{font-size:19px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top button{border:0;background:none;font-weight:700;font-size:14px;min-height:44px;padding:0 6px}
@@ -24,9 +24,14 @@
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .keys button{min-height:48px;padding:0;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgb(34 49 92/.2);font:700 20px/1 var(--disp)}.keys button:active{transform:translateY(3px);box-shadow:none}
 .oth{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.oth input{min-height:46px;padding:4px 8px;border-color:#fff;border-radius:12px;text-align:center}.oth .btn{min-height:46px;padding:0 13px;border-radius:12px;box-shadow:none}
-.n3{gap:7px}.n3 .p{padding:9px 6px}.n3 .keys{grid-template-columns:repeat(2,1fr);gap:6px}.n3 .keys button{min-height:44px}.n3 .ph{grid-template-columns:1fr;justify-items:center;gap:1px;text-align:center}.n3 .ph span{max-width:100%}.n3 .oth{grid-template-columns:1fr}.n3 .oth .btn{min-height:44px}
+.oth .btn{font-size:23px}.n3{gap:7px}.n3 .p{padding:9px 6px}.n3 .keys{grid-template-columns:repeat(2,1fr);gap:6px}.n3 .keys button{min-height:44px}.n3 .ph{grid-template-columns:1fr;justify-items:center;gap:1px;text-align:center}.n3 .ph span{max-width:100%}.n3 .oth{grid-template-columns:1fr}.n3 .oth .btn{min-height:44px}
 .dl{display:grid;gap:8px;padding:10px 12px 12px}.dl p{margin:0;display:flex;align-items:center;gap:8px;font:700 18px/1.2 var(--disp)}.dl p .basket{width:30px}
 .who{display:flex;gap:8px}.who button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 6px;border:0;border-radius:12px;background:#f1f5fc;font-weight:700}.who .fruit{width:23px}.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button[aria-pressed=true]{background:var(--t);box-shadow:inset 0 0 0 2.500px var(--c)}
+.pd{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;min-height:46px;padding-left:10px;border-radius:12px;background:rgb(255 255 255/.6)}.pd div{display:grid}.pd b{font:700 21px/1.1 var(--disp)}.pd small{color:var(--mut);font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}.pd.no b{font:600 14px/1.2 var(--txt);color:var(--mut)}
+.pd button{border:0;background:none;width:40px;height:46px;padding:0;font-size:19px}.n3 .pd{padding-left:7px;grid-template-columns:minmax(0,1fr) 34px}.n3 .pd button{width:34px}
+.sub{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:9}.sub .btn{width:100%;min-height:56px;font-size:18px;padding:6px 14px}.sub .btn:disabled{box-shadow:0 0 0 2px var(--line)}
+.toast{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px)}
+.log li small{display:block;color:var(--mut);font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .log{padding:14px 16px}.log h2{font-size:18px;display:flex;align-items:center;justify-content:space-between;min-height:40px}.log .btn{min-height:40px;font-size:15px;padding:0 15px}
 .log ol{list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:24px minmax(0,1fr) 42px 42px 44px;gap:6px;align-items:center;padding:1px 0;border-top:2px solid #e8eef8;font-weight:600}.log li .fruit{width:24px}.log li b,.log li i{text-align:right;font:700 17px var(--disp)}.log li i{color:var(--mut)}
 .log li button{border:0;background:none;width:44px;height:44px;border-radius:12px;color:var(--mut);font-size:16px}.log li button:hover{color:#b3262d;background:#ffe9e8}
@@ -38,8 +43,10 @@
 <div class="app"><div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button data-rules>Rules</button><button id="reset">Start over</button></div>
   <div class="brd wood" id="brd"></div><div class="dl sheet" id="dl" aria-live="polite"></div>
   <div class="ps" id="ps"></div>
-  <section class="sheet log"><h2>Points so far <button class="btn" id="undo">Undo last</button></h2><ol id="log"></ol><p id="none">Nothing pegged yet. This game stays on this phone until someone reaches 121.</p></section></div>
-<div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ef"></div><h3 id="et"></h3><p id="ep"></p><div class="row"><button class="btn" id="eundo">Undo last points</button><button class="btn red" id="esave">Save game</button></div></div></div>
+  <div class="sub"><button class="btn red" id="sub"></button></div>
+  <section class="sheet log"><h2>Points so far <button class="btn" id="undo">Undo last hand</button></h2><ol id="log"></ol><p id="none">Nothing pegged yet. This game stays on this phone until someone reaches 121.</p></section></div>
+<div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ef"></div><h3 id="et"></h3><p id="ep"></p><div class="row"><button class="btn" id="eundo">Undo last hand</button><button class="btn red" id="esave">Save game</button></div></div></div>
+<div class="modal" id="fdlg" hidden role="dialog" aria-modal="true" aria-labelledby="fh"><div class="box"><h3 id="fh">Who got to 121 first?</h3><p>More than one of you made it this hand. The player left of the dealer counts first.</p><div class="who" id="fw"></div><div class="row" style="margin-top:14px"><button class="btn" id="fno">Go back</button></div></div></div>
 <div class="modal" id="rdlg" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="box"><h3 id="rt">Start over?</h3><p>All the points in this game are cleared and nothing is saved.</p><div class="row"><button class="btn" id="rno">Keep scoring</button><button class="btn red" id="ryes">Clear this game</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="rules.js?v=1"></script>
@@ -55,28 +62,43 @@ const won=()=>totals().s.indexOf(121);
 // one keypad per player, built once so a half-typed number survives a redraw
 function build(){const n=N(),sig=n.join('|');if(sig===builtFor)return;builtFor=sig;$('#ps').className='ps n'+n.length;$('#ps').style.setProperty('--n',n.length);
   $('#ps').innerHTML=n.map((m,p)=>`<section class="p" data-p="${p}" style="--t:${A.TINT[p]};--c:${A.HEX[p]}" aria-label="${esc(m)}"><div class="ph">${A.fruit(p)}<span>${esc(m)}</span><b aria-live="polite"></b></div>
+    <div class="pd"></div>
     <div class="keys">${Array.from({length:12},(_,i)=>`<button data-n="${i+1}" aria-label="Add ${i+1} to ${esc(m)}">${i+1}</button>`).join('')}</div>
-    <form class="oth" autocomplete="off"><input inputmode="numeric" maxlength="2" placeholder="Other" aria-label="Other points for ${esc(m)}, 1 to 29"><button class="btn go">Add</button></form></section>`).join('')}
+    <form class="oth" autocomplete="off"><input inputmode="numeric" maxlength="2" placeholder="Other" aria-label="Other points for ${esc(m)}, 1 to 29"><button class="btn go" aria-label="Add the other points to ${esc(m)}’s hand">+</button></form></section>`).join('')}
 function render(){if(!board)return;const{s,b}=totals(),n=N();$('#ttl').textContent=board.name;build();
   $('#brd').innerHTML=A.pegBoard(n,s,b);
   if(shown)s.forEach((to,p)=>{const from=shown[p];if(to<=from||reduce())return;const f=[];for(let q=from;q<=to;q++){const[x,y]=A.hole(p,q,n.length);f.push({transform:`translate(${x}px,${y}px)`});if(q<to){const[u,v]=A.hole(p,q+1,n.length);f.push({transform:`translate(${(x+u)/2}px,${(y+v)/2-9}px)`})}}
     $('#peg'+p).animate(f,{duration:Math.min(2200,220+(to-from)*130),easing:'linear'})});shown=s;
   s.forEach((x,i)=>{$(`.p[data-p="${i}"] .ph b`).textContent=x});
-  dealer();
-  const rows=g.log.map((x,i)=>({...x,i,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}</span><b>+${x.n}</b><i>${x.t}</i><button data-rm="${x.i}" aria-label="Remove ${x.n} from ${esc(n[x.p])}">✕</button></li>`).join('');
-  $('#none').hidden=rows.length>0;$('#undo').disabled=$('#reset').disabled=!rows.length;$('#reset').style.opacity=rows.length?1:.4;
+  dealer();pending();
+  const rows=g.log.map((x,i)=>({...x,i,t:totals(g.log.slice(0,i+1)).s[x.p]})).reverse();$('#log').innerHTML=rows.map(x=>`<li>${A.fruit(x.p)}<span>${esc(n[x.p])}${x.parts&&x.parts.length>1?`<small>${x.parts.join(' + ')}</small>`:''}</span><b>+${x.n}</b><i>${x.t}</i><button data-rm="${x.i}" aria-label="Remove ${x.n} from ${esc(n[x.p])}">✕</button></li>`).join('');
+  $('#none').hidden=rows.length>0;$('#undo').disabled=!rows.length;
   const w=won();$('#edlg').hidden=w<0;if(w>=0){const sk=Math.max(...s.map((x,i)=>i===w?0:C.skunk(x)));$('#ef').innerHTML=A.fruit(w);$('#et').textContent=n[w]+' won!';$('#ep').textContent=n.map((m,i)=>`${m} ${s[i]}`).join(', ')+(sk===2?'. A double skunk!':sk?'. Somebody got skunked!':'')}}
 // who dealt last: one tap after a deal, remembered on this phone, from one game to the next
 function dealer(){const n=N(),d=ls.get(DK,null),ok=d!=null&&n[d]!=null;
   $('#dl').innerHTML=`<p>${A.basket()}<span>${ok?`${esc(n[d])} dealt last`:'Tap who dealt last'}</span></p><div class="who" role="group" aria-label="Who dealt last">${n.map((m,i)=>`<button data-d="${i}" aria-pressed="${ok&&d===i}" style="--t:${A.TINT[i]};--c:${A.HEX[i]}">${A.fruit(i)}<span>${esc(m)}</span></button>`).join('')}</div>`}
 $('#dl').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;ls.set(DK,i);dealer();
   $(`#dl [data-d="${i}"]`).focus({preventScroll:true});if(!reduce())$('#dl .basket').animate([0,-14,12,-8,0].map(x=>({transform:`rotate(${x}deg)`})),{duration:450})});
-function add(who,n){if(!board||won()>=0)return;$('#toast').classList.remove('on');if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);g.log.push({p:who,n});ls.set(CK,g);render();
-  const b=$(`.p[data-p="${who}"]`);if(!reduce())b.querySelector('.fruit').animate([{transform:'none'},{transform:'translateY(-16px) rotate(-14deg)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:480,easing:'ease-out'});if(won()>=0)burst($('#ef .fruit'),[A.fruit(who)],24)}
-function undo(){const x=g.log.pop();if(!x)return;ls.set(CK,g);render();toast(`Took back ${x.n} from ${N()[x.p]}`)}
-// take out any single entry; later totals and the pegs follow. The undo goes away once more points are added.
+// g.pend[p] = the points tapped so far for this hand; nothing counts until the hand is submitted
+const sum=l=>l.reduce((a,b)=>a+b,0),pend=()=>{if(!Array.isArray(g.pend)||g.pend.length!==N().length)g.pend=N().map(()=>[]);return g.pend};
+function pending(){const n=N(),q=pend(),any=q.some(l=>l.length);
+  n.forEach((m,p)=>{const el=$(`.p[data-p="${p}"] .pd`),l=q[p];el.classList.toggle('no',!l.length);el.innerHTML=l.length?`<div><b>+${sum(l)}</b>${l.length>1?`<small><bdi dir="ltr">${l.join(' + ')}</bdi></small>`:''}</div><button data-bk aria-label="Take back ${l.at(-1)} from ${esc(m)}">⌫</button>`:'<div><b>This hand</b></div>'});
+  const b=$('#sub');b.disabled=!any;b.textContent=any?'Submit hand: '+n.map((m,p)=>q[p].length?`${m} +${sum(q[p])}`:'').filter(Boolean).join(', '):'Tap the points for this hand';
+  const has=any||g.log.length>0;$('#reset').disabled=!has;$('#reset').style.opacity=has?1:.4}
+function add(who,n){if(!board||won()>=0)return;pend()[who].push(n);ls.set(CK,g);pending();if(!reduce())$(`.p[data-p="${who}"] .pd`).animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:180})}
+function submit(first){const q=pend(),s=totals().s,over=s.map((x,p)=>q[p].length&&x+sum(q[p])>=121?p:-1).filter(p=>p>=0);if(!q.some(l=>l.length)||won()>=0)return;
+  if(over.length>1&&first==null){$('#fw').innerHTML=over.map(p=>`<button data-f="${p}" style="--t:${A.TINT[p]};--c:${A.HEX[p]}">${A.fruit(p)}<span>${esc(N()[p])}</span></button>`).join('');$('#fdlg').hidden=false;return}
+  $('#fdlg').hidden=true;$('#toast').classList.remove('on');if(!g.id)g.id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const h=Date.now().toString(36);q.forEach((l,p)=>{if(!l.length)return;let n=sum(l);if(over.length>1&&over.includes(p)&&p!==first)n=120-s[p];if(n>0)g.log.push({p,n,h,parts:l})}); // only the first one home gets the 121st hole
+  g.pend=null;ls.set(CK,g);scrollTo({top:0,behavior:reduce()?'auto':'smooth'});render();const w=won();if(w>=0)burst($('#ef .fruit'),[A.fruit(w)],24)}
+// takes back the whole last hand and puts it back in the tally boxes, ready to correct
+function undo(){const x=g.log.pop();if(!x)return;const back=[x];while(x.h&&g.log.length&&g.log.at(-1).h===x.h)back.push(g.log.pop());
+  const q=pend(),free=q.every(l=>!l.length);if(free)back.forEach(y=>{q[y.p]=y.parts?y.parts.slice():[y.n]});ls.set(CK,g);render();toast(free?'Last hand taken back. Fix it, then submit again':'Last hand removed')}
+// take out any single entry; later totals and the pegs follow. The undo goes away once another hand is submitted.
 $('#log').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const i=+b.dataset.rm,[x]=g.log.splice(i,1);if(!x)return;ls.set(CK,g);render();
   toast(`Removed ${x.n} from ${N()[x.p]}`,'Undo',()=>{g.log.splice(i,0,x);ls.set(CK,g);render()})});
+$('#sub').onclick=()=>submit();$('#fno').onclick=()=>{$('#fdlg').hidden=true};$('#fw').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)submit(+b.dataset.f)});
+$('#ps').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;pend()[+b.closest('.p').dataset.p].pop();ls.set(CK,g);pending()});
 $('#ps').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)add(+b.closest('.p').dataset.p,+b.dataset.n)});
 $('#ps').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')});
 $('#ps').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),n=+i.value;if(!(n>=1&&n<=29))return toast('Points go from 1 to 29');i.value='';add(+e.target.closest('.p').dataset.p,n)});
