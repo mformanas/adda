@@ -16,7 +16,7 @@
   function toast(m, btn, fn) {
     const t = $('#toast'); t.textContent = ''; const s = document.createElement('span'); s.textContent = m; t.appendChild(s);
     if (btn) { const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { fn(); t.classList.remove('on'); }; t.appendChild(b); }
-    t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), btn ? 6000 : 3500);
+    t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), btn ? 6000 : Math.max(3500, m.length * 65));
   }
   function burst(el, arts, n = 14) {
     if (reduce() || !el) return; const q = el.getBoundingClientRect();
