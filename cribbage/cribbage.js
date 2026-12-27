@@ -136,7 +136,16 @@
   }
   // 0 = no skunk, 1 = skunk (under 91), 2 = double skunk (under 61)
   const skunk = s => (s < 61 ? 2 : s < 91 ? 1 : 0);
+  // over a list of games ({ s: [final scores] }): how many skunks each player gave and got, and how many were doubles
+  function skunkTally(games, n) {
+    const t = { gave: Array(n).fill(0), got: Array(n).fill(0), total: 0, doubles: 0 };
+    games.forEach(({ s }) => {
+      const w = s.indexOf(Math.max(...s.slice(0, n)));
+      for (let i = 0; i < n; i++) if (i !== w && skunk(s[i] || 0)) { t.gave[w]++; t.got[i]++; t.total++; if (skunk(s[i] || 0) === 2) t.doubles++; }
+    });
+    return t;
+  }
 
-  const api = { GOAL, SYM, NAMES, rank, suit, val, label, sum, sort, newDeck, shuffle, throwCount, scoreHand, scorePlay, count, canPlay, counting, apply, skunk };
+  const api = { GOAL, SYM, NAMES, rank, suit, val, label, sum, sort, newDeck, shuffle, throwCount, scoreHand, scorePlay, count, canPlay, counting, apply, skunk, skunkTally };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Crib = api;
 })(typeof window !== 'undefined' ? window : this);

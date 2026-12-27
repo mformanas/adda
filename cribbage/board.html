@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=1">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=1"></script>
+<script src="cribbage.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="common.js?v=1"></script>
 <style>
@@ -21,6 +21,7 @@ h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 
 .pl{position:relative;border:0;background:#fff6e2;border-radius:16px;padding:14px 8px;display:grid;justify-items:center;gap:4px;text-align:center}
 .pl .fruit{width:58px}.pl .nm{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl b{font:800 clamp(46px,12vw,70px)/.95 var(--disp)}.pl small{color:var(--mut);font-weight:600;font-size:14px}
+.pl .skb{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:14px;font-weight:700}.pl .skb{flex-wrap:wrap;justify-content:center;gap:0 5px}.skb>span{display:inline-flex;align-items:center;gap:5px}.skb .skunk{width:27px}
 .pl.lead{background:#fff;box-shadow:0 0 0 2.500px var(--ink)}
 .cta{display:flex;justify-content:center;margin:22px 0 28px}.cta .btn{min-height:56px;font-size:20px;padding:0 30px}.cta .fruit{width:28px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:18px 24px;padding:20px 22px;margin:0 0 22px}
@@ -47,7 +48,8 @@ h1{font-size:clamp(32px,8vw,52px);font-weight:800;text-align:center;margin:12px 
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700;font-size:15px}.leg span{display:flex;align-items:center;gap:5px}.leg .fruit{width:22px}
 .fig{position:relative;margin-top:6px}.fig svg.plot{display:block;width:100%;height:230px;touch-action:pan-y}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap}.tip b{display:block}
-.tw{overflow-x:auto;margin-top:12px}.pst{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.pst th,.pst td{padding:8px 4px;text-align:right;border-top:2px solid #e8eef8;font-weight:600}.pst thead th{border:0;font-size:13px;color:var(--mut);line-height:1.2;vertical-align:bottom}.pst tbody th{text-align:left;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw{overflow-x:auto;margin-top:12px}.pst{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.pst th,.pst td{padding:8px 3px;text-align:right;border-top:2px solid #e8eef8;font-weight:600}.pst thead th{border:0;font-size:12.500px;color:var(--mut);line-height:1.2;vertical-align:bottom}.pst tbody th{text-align:left;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){.pst{font-size:14px}.pst th,.pst td{padding:8px 2px}.pst thead th{font-size:11.500px}.pst tbody th{max-width:62px}.pst thead th:nth-child(4){min-width:46px}}
 .gh .ed{margin-left:auto;width:auto;padding:0 10px;font-size:14px;font-weight:700}.gh .ed+button{margin-left:0}.gh .ed:hover{color:var(--ink);background:#eef3fc}
 .charts{margin-bottom:22px}
 </style>
@@ -99,12 +101,12 @@ function render(){if(!board)return;const N=board.players,l=list(),w=N.map((_,i)=
   document.title=`${board.name} · Cribbage · Adda`;$('#title').textContent=board.name;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   periods();$('#face').style.setProperty('--n',N.length);
-  $('#face').innerHTML=N.map((n,i)=>`<button class="pl${solo&&w[i]===mx?' lead':''}" data-p="${i}" aria-label="${esc(n)}, ${plural(w[i],'win')}">${A.fruit(i)}<span class="nm">${esc(n)}</span><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></button>`).join('');
+  const sk=C.skunkTally(l,N.length);
+  $('#face').innerHTML=N.map((n,i)=>`<button class="pl${solo&&w[i]===mx?' lead':''}" data-p="${i}" aria-label="${esc(n)}, ${plural(w[i],'win')}, skunked others ${plural(sk.gave[i],'time')}">${A.fruit(i)}<span class="nm">${esc(n)}</span><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small><span class="skb" title="Opponents skunked"><span>${A.skunk()}${sk.gave[i]}</span>${sk.gave[i]===1?'skunk':'skunks'}</span></button>`).join('');
   // facts
   let run={p:-1,n:0};l.forEach(e=>{const x=winner(e);run=run.p===x?{p:x,n:run.n+1}:{p:x,n:1}});
-  const sk=N.map((_,i)=>l.reduce((a,e)=>a+(winner(e)===i?0:e.s[i]<91?1:0),0)),tot=sk.reduce((a,b)=>a+b,0);
   const gap=e=>121-Math.max(...losers(e)),close=l.length?l.reduce((a,b)=>gap(b)<=gap(a)?b:a):null,big=l.length?l.reduce((a,b)=>gap(b)>gap(a)?b:a):null;
-  const f=l.length?[['Games played',l.length,''],['On a roll',run.n>1?`${esc(N[run.p])} × ${run.n}`:esc(N[run.p]),run.n>1?'wins in a row':'won the last one'],['Skunked',tot,tot?N.map((m,i)=>sk[i]?`${esc(m)} ${sk[i]}`:'').filter(Boolean).join(', '):'Everyone smells lovely'],['Closest finish','by '+gap(close),esc(N[winner(close)])+' just made it'],['Biggest win','by '+gap(big),esc(N[winner(big)])]]:[];
+  const f=l.length?[['Games played',l.length,''],['On a roll',run.n>1?`${esc(N[run.p])} × ${run.n}`:esc(N[run.p]),run.n>1?'wins in a row':'won the last one'],['Skunks',sk.total,sk.total?(sk.doubles?`${sk.doubles} of them double. `:'')+'Got skunked: '+N.map((m,i)=>sk.got[i]?`${esc(m)} ${sk.got[i]}`:'').filter(Boolean).join(', '):'Everyone smells lovely'],['Closest finish','by '+gap(close),esc(N[winner(close)])+' just made it'],['Biggest win','by '+gap(big),esc(N[winner(big)])]]:[];
   $('#facts').hidden=!f.length;$('#facts').innerHTML=f.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b}${c?`<small>${c}</small>`:''}</dd></div>`).join('');
   stats(l,N);draw(l,N);
   // games: every one drawn as a little peg track
@@ -114,9 +116,9 @@ function render(){if(!board)return;const N=board.players,l=list(),w=N.map((_,i)=
   if($('#lins').children.length!==N.length)$('#lins').innerHTML=N.map((n,i)=>`<label class="li" style="color:var(--ink);font-size:16px">${A.fruit(i)}<span>${esc(n)}</span><input data-s="${i}" inputmode="numeric" maxlength="3" required aria-label="${esc(n)}’s final score"></label>`).join('')}
 
 // ---- per-player stats and the chart ----
-function stats(l,N){$('#charts').hidden=!l.length;if(!l.length)return;const best=N.map(()=>0),big=N.map(()=>0);let run=0,who=-1;
+function stats(l,N){$('#charts').hidden=!l.length;if(!l.length)return;const best=N.map(()=>0),big=N.map(()=>0);let run=0,who=-1;const sk=C.skunkTally(l,N.length);
   l.forEach(e=>{const w=winner(e);run=w===who?run+1:1;who=w;best[w]=Math.max(best[w],run);big[w]=Math.max(big[w],121-Math.max(...losers(e)))});
-  $('#pst').innerHTML='<thead><tr><th style="text-align:left">Player</th><th>Average score</th><th>Best streak</th><th>Biggest win</th><th>Times skunked</th></tr></thead><tbody>'+N.map((n,i)=>`<tr><th scope="row">${esc(n)}</th><td>${Math.round(l.reduce((a,e)=>a+(e.s[i]||0),0)/l.length)}</td><td>${best[i]}</td><td>${big[i]?'by '+big[i]:'–'}</td><td>${l.filter(e=>winner(e)!==i&&e.s[i]<91).length}</td></tr>`).join('')+'</tbody>'}
+  $('#pst').innerHTML='<thead><tr><th style="text-align:left">Player</th><th>Average score</th><th>Best streak</th><th>Biggest win</th><th>Skunks given</th><th>Got skunked</th></tr></thead><tbody>'+N.map((n,i)=>`<tr><th scope="row">${esc(n)}</th><td>${Math.round(l.reduce((a,e)=>a+(e.s[i]||0),0)/l.length)}</td><td>${best[i]}</td><td>${big[i]?'by '+big[i]:'–'}</td><td>${sk.gave[i]}</td><td>${sk.got[i]}</td></tr>`).join('')+'</tbody>'}
 let geo=null;
 function draw(l,N){const el=$('#plot'),W=el.clientWidth,H=230;if(!l.length||!W)return;
   document.querySelectorAll('#cm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));$('#cht').textContent=mode==='score'?'Score per game':'Wins so far';

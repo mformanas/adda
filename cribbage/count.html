@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=1">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=1"></script>
+<script src="cribbage.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="common.js?v=1"></script>
 <style>
@@ -33,7 +33,7 @@
 </style>
 </head>
 <body>
-<div class="app"><div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button id="reset">Start over</button></div>
+<div class="app"><div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button data-rules>Rules</button><button id="reset">Start over</button></div>
   <div class="brd wood" id="brd"></div><div class="ps" id="ps" role="group" aria-label="Who scored?"></div>
   <p class="ask" id="ask" aria-live="polite"></p><div class="keys" id="keys"></div>
   <form class="oth" id="oth" autocomplete="off"><input id="on" inputmode="numeric" maxlength="2" placeholder="Other, up to 29" aria-label="Other points, 1 to 29"><button class="btn go">Add</button></form>
@@ -41,6 +41,7 @@
 <div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ef"></div><h3 id="et"></h3><p id="ep"></p><div class="row"><button class="btn" id="eundo">Undo last points</button><button class="btn red" id="esave">Save game</button></div></div></div>
 <div class="modal" id="rdlg" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="box"><h3 id="rt">Start over?</h3><p>All the points in this game are cleared and nothing is saved.</p><div class="row"><button class="btn" id="rno">Keep scoring</button><button class="btn red" id="ryes">Clear this game</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="rules.js?v=1"></script>
 <script>
 {
 const {$,API,ls,esc,get,day,burst,reduce,toast,keys}=Kit,A=Picnic,C=Crib,BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');

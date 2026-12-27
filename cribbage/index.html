@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=1">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=1"></script>
+<script src="cribbage.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="common.js?v=1"></script>
 <style>
@@ -25,6 +25,7 @@
 .p{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;padding:6px 14px 6px 8px;border-radius:12px;background:#fff6e2;font-weight:700}
 .p .fruit{width:32px}.p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p b{font:700 26px/1 var(--disp)}.p small{font-weight:600;color:var(--mut);margin-left:5px}
+.p>div{display:flex;align-items:center;white-space:nowrap}.p .sk{display:inline-flex;align-items:center;gap:3px;margin-right:12px;font-style:normal;font-size:15px}.sk .skunk{width:26px}
 .p.lead{background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .under{display:flex;gap:8px}.under .btn{flex:1;padding:0 10px}.under .bin{flex:0 0 46px;padding:0;background:none;box-shadow:none}
 .bin svg{width:20px;height:20px}
@@ -57,9 +58,10 @@ $('#bk').onclick=e=>{if(!reduce())e.currentTarget.animate([0,-9,8,-6,4,0].map(r=
 $('#pins').innerHTML=[0,1,2].map(i=>`<div class="pin">${A.fruit(i)}<input id="p${i}" maxlength="24" ${i<2?'required':''} aria-label="Player ${i+1}" placeholder="${i<2?'Name':'Third player (optional)'}"></div>`).join('');
 // wins come from each board's own scores; the list itself only holds totals
 const winsOf=(id,n)=>{const w=Array(n).fill(0);(ls.get(keys(id).cache,[])||[]).forEach(e=>{const i=(e.s||[]).indexOf(Math.max(...(e.s||[])));if(i>=0&&i<n)w[i]++});return w};
-function html(b){const w=winsOf(b.id,b.players.length),mx=Math.max(...w),solo=mx>0&&w.filter(x=>x===mx).length===1,u=encodeURIComponent(b.id);
+const skOf=(id,n)=>Crib.skunkTally((ls.get(keys(id).cache,[])||[]).filter(e=>Array.isArray(e.s)),n).gave;
+function html(b){const sk=skOf(b.id,b.players.length),w=winsOf(b.id,b.players.length),mx=Math.max(...w),solo=mx>0&&w.filter(x=>x===mx).length===1,u=encodeURIComponent(b.id);
   return`<article class="bd wood" data-id="${esc(b.id)}"><h2><a href="board.html?b=${u}">${esc(b.name)}</a></h2>
-    <div class="ps">${b.players.map((n,i)=>`<div class="p${solo&&w[i]===mx?' lead':''}">${A.fruit(i)}<span>${esc(n)}</span><div><b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></div></div>`).join('')}</div>
+    <div class="ps">${b.players.map((n,i)=>`<div class="p${solo&&w[i]===mx?' lead':''}">${A.fruit(i)}<span>${esc(n)}</span><div>${sk[i]?`<i class="sk" title="Opponents skunked" aria-label="${sk[i]} skunk${sk[i]===1?'':'s'}">${A.skunk()}${sk[i]}</i>`:''}<b>${w[i]}</b><small>${w[i]===1?'win':'wins'}</small></div></div>`).join('')}</div>
     <div class="under"><a class="btn go" href="play.html?b=${u}">Play</a><a class="btn" href="board.html?b=${u}">Scores</a><button class="btn bin" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></article>`}
 function show(){$('#shelf').innerHTML=(boards||[]).map(html).join('')+`<button class="new" id="new"><span class="fr">${[0,1,2].map(i=>A.fruit(i)).join('')}</span>New board<small>2 or 3 players</small></button>`;$('#new').onclick=()=>{$('#err').textContent='';$('#ndlg').hidden=false;$('#p0').focus()}}
 async function load(){if(!API){$('#shelf').innerHTML='<p class="msg">The Google Sheet isn’t connected yet.</p>';return}

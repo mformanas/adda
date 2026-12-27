@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=1">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=1"></script>
+<script src="cribbage.js?v=2"></script>
 <script src="art.js?v=1"></script>
 <script src="common.js?v=1"></script>
 <style>
@@ -54,7 +54,6 @@
 .start{margin:auto;display:grid;justify-items:center;gap:14px;text-align:center;padding:30px 0}.start h2{font-size:32px}.start p{margin:0;color:var(--mut);max-width:30em}.start>.basket{width:108px}
 .seats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.seat{width:142px;border:0;border-radius:18px;background:#fff;padding:16px 10px;box-shadow:0 0 0 2px var(--line);font:700 18px var(--disp);display:grid;justify-items:center;gap:6px;overflow-wrap:anywhere}.seat .fruit{width:62px;transition:transform .3s var(--spring)}.seat:hover .fruit{transform:translateY(-6px) rotate(-8deg)}
 .lines{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.lines button{border:0;border-radius:11px;background:#eef3fc;padding:9px 12px;font-weight:600;font-size:15px;text-align:left}
-.help{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none;font-size:15px}.help b{font-family:var(--disp)}
 .end{text-align:center}.end #ebody>div:first-child .fruit{width:84px;margin:0 auto 6px}.sh.shut{padding:3px 12px}.sh.shut .cs,.sh.shut .ch{display:none}.sh header{cursor:pointer;min-height:34px}
 @media(min-height:741px){.spot .card,.cards .card{--cw:56px}.cards{min-height:80px}}
 .end .fs{display:grid;gap:7px;margin:14px 0}.end .f{display:flex;align-items:center;gap:9px;padding:8px 14px;border-radius:12px;background:#f1f5fc;font-weight:700}.end .f .fruit{width:26px}.end .f .skunk{width:38px}.end .f b{margin-left:auto;font:700 24px/1 var(--disp)}
@@ -66,7 +65,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button id="inv">Invite</button><button id="hlp">Rules</button><button id="ng" hidden>New game</button></div>
+  <div class="top"><a class="lnk" id="backl" aria-label="Back to scores" style="padding:0 10px 0 2px;font-size:22px">‹</a><h1 id="ttl">Cribbage</h1><button id="inv">Invite</button><button data-rules>Rules</button><button id="ng" hidden>New game</button></div>
   <section class="start" id="wait"><div id="wbk"></div><h2 id="wt">Laying out the blanket…</h2><p id="wp"></p></section>
   <section class="start" id="pick" hidden><h2>Who’s on this phone?</h2><p>Everyone opens this page on their own phone. Your cards stay on your screen.</p><div class="seats" id="seats"></div></section>
   <section class="start" id="lobby" hidden><div id="lbk"></div><h2>Ready when you are</h2><p>First to 121 wins. Stay under 91 and the skunk gets you.</p><button class="btn red" id="dealbtn" style="min-height:56px;font-size:20px;padding:0 30px">Deal a new game</button></section>
@@ -84,13 +83,8 @@
 <div class="modal" id="sdlg" hidden role="dialog" aria-modal="true" aria-labelledby="st"><div class="box"><h3 id="st">Say something cheeky</h3><div class="lines" id="lines"></div><form id="sform"><input id="sin" maxlength="80" placeholder="Or write your own" aria-label="Your message" autocomplete="off"><div class="row"><button type="button" class="btn" data-shut>Close</button><button class="btn go">Send</button></div></form></div></div>
 <div class="modal" id="ndlg" hidden role="dialog" aria-modal="true" aria-labelledby="nt"><div class="box"><h3 id="nt">Start a new game?</h3><p>The game in progress is thrown away for everyone and won’t count.</p><div class="row"><button class="btn" data-shut>Keep playing</button><button class="btn red" id="nyes">Start new game</button></div></div></div>
 <div class="modal" id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="et"><div class="box end"><div id="ebody"></div><div class="row" style="justify-content:center"><button class="btn" data-shut>See the table</button><button class="btn red" id="again">Play again</button></div></div></div>
-<div class="modal" id="hdlg" hidden role="dialog" aria-modal="true" aria-labelledby="ht"><div class="box"><h3 id="ht">How to play</h3><ul class="help">
-  <li><b>The basket.</b> Everyone throws cards into the crib: two each with 2 players, one each with 3. It’s an extra hand for the dealer.</li>
-  <li><b>The starter.</b> One card is turned up and counts in every hand. If it’s a Jack, the dealer gets 2.</li>
-  <li><b>Playing.</b> Take turns laying a card and adding up, never past 31. Make 15 or 31 for 2, a pair for 2, three alike for 6, a run for its length. Playing the last card before 31 gets 1. Aces are 1, face cards 10.</li>
-  <li><b>Counting.</b> Then count your four cards plus the starter: 2 for each fifteen, 2 for each pair, runs for their length, 4 or 5 for a flush, 1 for the Jack of the starter’s suit. The dealer counts last, then the crib.</li>
-  <li><b>Winning.</b> First to 121, straight away. Lose with under 91 and you’re skunked, under 61 is a double skunk.</li></ul><p>Adda says “go” and adds up the points for you.</p><div class="row"><button class="btn go" data-shut>Got it</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="rules.js?v=1"></script>
 <script>
 {
 const {$,API,ls,esc,get,post,toast,burst,reduce,day,keys}=Kit,A=Picnic,C=Crib;
@@ -230,14 +224,13 @@ $('#others').addEventListener('click',e=>{const h=e.target.closest('[data-hide]'
 $('#bkt').addEventListener('click',e=>{if(e.target.closest('.bk'))nope(e.target.closest('.bk'),'crib')});
 $('#seats').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=+b.dataset.me;ls.set(K.seat,me);render();load()});
 $('#dealbtn').onclick=newGame;$('#again').onclick=newGame;$('#nyes').onclick=newGame;$('#ng').onclick=()=>{if(G&&G.status==='playing')$('#ndlg').hidden=false;else newGame()};
-$('#hlp').onclick=()=>{$('#hdlg').hidden=false};
 $('#inv').onclick=async()=>{const url=location.origin+location.pathname+'?b='+encodeURIComponent(BID),text=`Cribbage? ${board?board.name+'. ':''}You’ll need the board’s passcode.`;try{if(navigator.share)await navigator.share({title:'Cribbage on Adda',text,url});else{await navigator.clipboard.writeText(url);toast('Link copied. Send it with the passcode')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share the link. Copy it from the address bar')}};
 const LINES=['Fifteen two and the rest won’t do','I smell a skunk','That crib is going to be delicious','You call that a hand?','Peg faster, I’m getting old','Thanks for the pair, sweetie','Is that a 19 hand I see?','Someone’s stuck in the street','Loser packs up the picnic','Go? Go where?'];
 $('#lines').innerHTML=LINES.map(l=>`<button type="button">${l}</button>`).join('');
 async function say(m){m=m.trim();if(!m)return;$('#sdlg').hidden=true;$('#sin').value='';const sid=Date.now().toString(36);for(let k=0;k<4;k++){if(await act({t:'say',sid,m}))return toast('Sent');await new Promise(r=>setTimeout(r,500))}toast('Couldn’t send that, try again')}
 $('#lines').addEventListener('click',e=>{const b=e.target.closest('button');if(b)say(b.textContent)});$('#sform').addEventListener('submit',e=>{e.preventDefault();say($('#sin').value)});
 $('#mine').addEventListener('click',e=>{if(e.target.closest('#tease'))$('#sdlg').hidden=false});
-const DL=['#sdlg','#ndlg','#edlg','#hdlg'];DL.forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s)||e.target.closest('[data-shut]'))$(s).hidden=true}));
+const DL=['#sdlg','#ndlg','#edlg'];DL.forEach(s=>$(s).addEventListener('click',e=>{if(e.target===$(s)||e.target.closest('[data-shut]'))$(s).hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')DL.forEach(s=>{$(s).hidden=true})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},3000);
 render();if(API){loadBoard();load()}
