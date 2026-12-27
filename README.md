@@ -27,6 +27,7 @@ Adda is a home for your game scoreboards. Each game has its own page (Rummy is t
 | `cribbage/play.html?b=<id>` | Play cribbage, each player on their own phone |
 | `cribbage/cribbage.js` | Cribbage rules: dealing, pegging, counting hands |
 | `cribbage/rules.js` | The Rules card (scoring examples and how to play), opened from the phone game and the in-person board |
+| `cribbage/fun.js` | What happens when you tap the peg board (fruit, skunk, star, ripples) |
 | `cribbage/art.js`, `cribbage/picnic.css`, `cribbage/common.js` | The picnic look (fruit pegs, basket, skunk, peg board, cards) and shared page code |
 | `play.html` | Old link, now forwards to the Leah vs Manas table |
 

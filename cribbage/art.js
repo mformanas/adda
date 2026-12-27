@@ -38,13 +38,14 @@
     // the painted path
     const xr = hole(0, 30, n)[0] + 6, xl = 26, th = half * 2;
     o += `<path d="M${xl} ${mid(0)}H${xr}A${bend(n)} ${rowH(n) / 2} 0 0 1 ${xr} ${mid(1)}H${xl}A${bend(n)} ${rowH(n) / 2} 0 0 0 ${xl} ${mid(2)}H${xr}A${bend(n)} ${rowH(n) / 2} 0 0 1 ${xr} ${mid(3)}H14" fill="none" stroke="#fff3d9" stroke-width="${th}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    for (let p = 0; p < n; p++) for (let s = 0; s <= 120; s++) { const [x, y] = hole(p, s, n); o += `<circle cx="${x.toFixed(1)}" cy="${y}" r="2.300" fill="${s && s <= score[p] ? HEX[p] : '#b98a4e'}" ${s && s <= score[p] ? '' : 'opacity=".62"'}/>`; }
+    for (let p = 0; p < n; p++) for (let s = 0; s <= 120; s++) { const [x, y] = hole(p, s, n); o += `<circle class="hole" cx="${x.toFixed(1)}" cy="${y}" r="2.300" fill="${s && s <= score[p] ? HEX[p] : '#b98a4e'}" ${s && s <= score[p] ? '' : 'opacity=".62"'}/>`; }
     // skunk lines: 61 and 91 each start a new row, so they sit exactly at the bends
-    const [fx, fy] = hole(0, 121, n); o += `<circle cx="${fx}" cy="${fy}" r="8" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${fx} ${fy - 4.500}l1.400 2.900 3.200.4-2.300 2.200.6 3.200-2.900-1.500-2.900 1.500.6-3.200-2.300-2.200 3.200-.4Z" fill="#f2b705"/>`;
+    const [fx, fy] = hole(0, 121, n); o += `<circle cx="${fx}" cy="${fy}" r="8" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${fx} ${fy - 4.500}l1.400 2.900 3.200.4-2.300 2.200.6 3.200-2.900-1.500-2.900 1.500.6-3.200-2.300-2.200 3.200-.4Z" fill="#f2b705" class="star"/>`;
     const lx = hole(0, 91, n)[0] + 6; o += `<g class="skline"><path d="M${lx} ${mid(3) - half}v${th}" stroke="${INK}" stroke-width="2" stroke-dasharray="3 2.500"/></g>`;
-    o += `<svg x="${lx + 2}" y="${mid(3) - 12}" width="28" height="25" viewBox="0 0 62 54">${SKUNK}</svg>`;
+    o += `<g class="skk"><svg x="${lx + 2}" y="${mid(3) - 12}" width="28" height="25" viewBox="0 0 62 54">${SKUNK}</svg></g>`;
     for (let p = 0; p < n; p++) { const [x, y] = hole(p, back[p], n); o += `<circle class="bpeg" cx="${x}" cy="${y}" r="4" fill="${HEX[p]}" stroke="${INK}" stroke-width="1.400"/>`; }
-    for (let p = 0; p < n; p++) { const [x, y] = hole(p, score[p], n); o += `<g class="fpeg" id="peg${p}" style="transform:translate(${x}px,${y}px)"><svg x="-9.500" y="-15.500" width="19" height="19" viewBox="0 0 24 24">${FRUIT[p]}</svg></g>`; }
+    for (let p = 0; p < n; p++) { const [x, y] = hole(p, score[p], n); o += `<g class="fpeg" id="peg${p}" style="transform:translate(${x}px,${y}px)"><g class="wig"><svg x="-9.500" y="-15.500" width="19" height="19" viewBox="0 0 24 24">${FRUIT[p]}</svg></g></g>`; }
+    root.Picnic.board = { names, score, skunkAt: [lx + 16, mid(3)] };
     return `<svg class="pegs" viewBox="0 0 ${W} ${H}" role="img" aria-label="${names.map((m, p) => `${m} ${score[p]}`).join(', ').replace(/[<>&"]/g, '')}, out of 121">${o}</svg>`;
   }
 
