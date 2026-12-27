@@ -121,7 +121,7 @@
       afterPlay(g, p); return g;
     }
     // Counting is done by the players: claim (I count 8) -> agree (points move) or differ (count again).
-    // settle lets the app count, and only after a disagreement.
+    // settle lets the app count instead.
     if (['claim', 'unclaim', 'agree', 'differ', 'settle'].includes(a.t)) {
       const who = g.phase === 'show' && counting(g), sh = g.show;
       if (!who || a.step !== sh.step) return null;
@@ -135,7 +135,7 @@
         sh.claim = { n: a.n, parts: (a.parts || []).slice(0, 20) }; sh.no = null; note(g, p, 'counts ' + a.n); return g;
       }
       const byApp = how => { const x = scoreHand(who.crib ? g.crib : g.kept[who.p], g.starter, who.crib); return finish(x.total, x.items.map(y => y.pts), how); };
-      if (a.t === 'settle') return sh.no ? byApp('asked') : null;
+      if (a.t === 'settle') return sh.no || (who.p === p && !sh.claim) ? byApp('asked') : null; // the counter may ask any time, others only after a disagreement
       if (!sh.claim) return null;
       if (a.t === 'unclaim') { if (who.p !== p) return null; sh.claim = null; return g; }
       if (who.p === p || a.n !== sh.claim.n) return null; // someone else has to check it, and the count they saw

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=2">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=4"></script>
+<script src="cribbage.js?v=5"></script>
 <script src="art.js?v=2"></script>
 <script src="common.js?v=2"></script>
 <style>
@@ -198,7 +198,7 @@ function drawMe(mine,counting,cnt,who){const n=N(),h=myHand(),T=C.throwCount(n.l
   let no='';
   if(G.phase==='show'&&who){const sh=G.show,cl=sh.claim,what=who.crib?'crib':'hand',nm=n[who.p],ot=n.filter((_,p)=>p!==me).join(' or ');
     if(who.p===me){if(cl){a=`You counted ${cl.n}`;b=`Waiting for ${ot} to check it`;btn='Waiting…';on=false;no='Change it'}
-      else{const t=mc.reduce((x,y)=>x+y,0);a=who.crib?'Count your crib':'Count your hand';b=sh.no?`${n[sh.no.p]} didn’t agree with ${sh.no.n}. Have another look`:'Add points one by one as you find them';btn=t?`My count is ${t}`:'I’ve got nothing';on=true;if(sh.no)no='Let Adda count'}}
+      else{const t=mc.reduce((x,y)=>x+y,0);a=who.crib?'Count your crib':'Count your hand';b=sh.no?`${n[sh.no.p]} didn’t agree with ${sh.no.n}. Have another look`:'Add points one by one as you find them';btn=t?`My count is ${t}`:'I’ve got nothing';on=true;no='Let Adda count'}}
     else if(cl){a=`${nm} counts ${cl.n}`;b=`Check the ${what}. Is it right?`;btn='Yes, that’s right';on=true;no='Not right'}
     else{a=`${nm} is counting ${who.crib?'the crib':'their hand'}`;b=sh.no?`Counting again after ${sh.no.n}`:'You’ll check it next';btn='Wait for it…';on=false;if(sh.no)no='Let Adda count'}}
   $('#no').hidden=!no;$('#no').textContent=no;$('#no').disabled=busy;$('#act').classList.toggle('two',!!no);drawPad(who);
@@ -226,7 +226,7 @@ $('#cnt').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b
     if(mc.reduce((q,y)=>q+y,0)+x>C.MAX_HAND){toast(`${C.MAX_HAND} is the most a hand can score. Have another look`);if(!reduce())$('#cnt .tal').animate([0,-7,6,-4,3,0].map(q=>({transform:`translateX(${q}px)`})),{duration:380});return}
     mc.push(x)}else if(e.target.closest('#bk1'))mc.pop();else return;render()});
 $('#no').onclick=()=>{if(busy||!G.show)return;const w=C.counting(G),sh=G.show;if(!w)return;const step=sh.step;
-  if(sh.claim){if(w.p===me){mc=sh.claim.parts.slice();move({t:'unclaim',step})}else move({t:'differ',step,n:sh.claim.n})}else if(sh.no)move({t:'settle',step})};
+  if(sh.claim){if(w.p===me){mc=sh.claim.parts.slice();move({t:'unclaim',step})}else move({t:'differ',step,n:sh.claim.n})}else if(sh.no||w.p===me)move({t:'settle',step})};
 
 // ---- the end, and saving to the scoreboard ----
 function endScreen(){if(!G||G.status!=='done')return;const w=G.winner,n=N(),sk=G.score.map((s,p)=>p===w?0:C.skunk(s)),any=Math.max(...sk);
