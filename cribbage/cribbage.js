@@ -95,7 +95,7 @@
     if (a.t === 'new') {
       if ((g0 ? g0.id : null) !== a.old) return null;
       const n = a.names.length, first = g0 && g0.names.length === n ? (g0.first + 1) % n : Math.floor(Math.random() * n);
-      const g = { id: a.id, status: 'playing', names: a.names, first, dealer: first, hand: 0, score: a.names.map(() => 0), back: a.names.map(() => 0), log: [], logk: 0, winner: null, logged: false, say: {} };
+      const g = { id: a.id, status: 'playing', names: a.names, first, dealer: first, hand: 0, score: a.names.map(() => 0), back: a.names.map(() => 0), log: [], logk: 0, winner: null, logged: false, say: {}, by: a.p };
       dealHand(g); return g;
     }
     if (!g0 || g0.id !== a.id) return null;
@@ -144,7 +144,7 @@
       sh.no = { p, n: sh.claim.n }; sh.claim = null; note(g, p, 'count again'); return g;
     }
     if (a.t === 'deal') {
-      if (g.phase !== 'show' || g.show.step <= n || a.hand !== g.hand) return null;
+      if (g.phase !== 'show' || g.show.step <= n || a.hand !== g.hand || p !== (g.dealer + 1) % n) return null; // only the next dealer, whose crib it will be
       g.dealer = (g.dealer + 1) % n; dealHand(g); return g;
     }
     return null;

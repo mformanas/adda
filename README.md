@@ -86,3 +86,4 @@ Tap **Play a game** on a dashboard. Each player opens it on their own phone and 
 - When someone reaches 121, the winning phone saves the game by itself. It's one row in **Scores** with each player's final peg score (the winner has 121) and a note such as `played on phones · 9 deals`.
 - Losing with under 91 is a skunk, under 61 a double skunk. Both are worked out from the scores, so they aren't stored.
 - **Switching it on:** the live Apps Script needs the `cribbage` line in `GAMES` (see `apps-script/Code.gs`). Add that one line in the Apps Script editor, keep your own `PASSCODE`, then **Deploy → Manage deployments → pencil → New version → Deploy**.
+- Only the next dealer (whose crib it will be) gets the deal button between hands. In Cribbage and Rummy, a new game is only shown once the Sheet has saved it; if two people start one at the same time, the first counts and the other phone says so.

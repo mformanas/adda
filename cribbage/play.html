@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Grandstander:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="picnic.css?v=2">
 <script>document.write('<script src="../config.js?v='+Date.now()+'"><\/script>')</script>
-<script src="cribbage.js?v=5"></script>
+<script src="cribbage.js?v=6"></script>
 <script src="art.js?v=2"></script>
 <script src="common.js?v=2"></script>
 <style>
@@ -99,7 +99,7 @@
 const {$,API,ls,esc,get,post,toast,burst,reduce,day,keys}=Kit,A=Picnic,C=Crib;
 const BID=new URLSearchParams(location.search).get('b')||'';if(!BID)location.replace('./');
 const K=keys(BID);let board=ls.get(K.info,null),names=board?board.players:[],me=ls.get(K.seat,null);
-let G=null,ver=0,busy=false,loading=false,loaded=false,missing=false,noFallback=false,sel=[],seenK=null,shownPts=null,pegAt=[],seenCards=new Set(),dealtHand='',endFor=null,saveState='',misses=0,mc=[],mcFor='';
+let G=null,ver=0,busy=false,loading=false,loaded=false,missing=false,noFallback=false,sel=[],seenK=null,shownPts=null,pegAt=[],seenCards=new Set(),dealtHand='',endFor=null,saveState='',misses=0,mc=[],mcFor='',dealing=false,endId=null,askId=null;
 const hiddenSay=new Set(ls.get('cb-said-'+BID,[]));
 $('#backl').href='board.html?b='+encodeURIComponent(BID);$('#wbk').innerHTML=$('#lbk').innerHTML=A.basket();
 const pick=a=>a[Math.floor(Math.random()*a.length)],setH=(el,h)=>{if(el.__h!==h){el.innerHTML=h;el.__h=h}};
@@ -121,19 +121,23 @@ async function load(){if(!API||me==null||busy||loading||missing||needKey())retur
 const valid=g=>g&&g.hands&&g.seqs&&g.names?g:null;
 // Do a move: show it at once, save it, and if someone else saved first, redo it on top of the newest table.
 async function act(a){if(busy||needKey())return false;if(G)a={id:G.id,p:me,...a};
-  const before=G;let next=C.apply(G,a);if(!next)return false;busy=true;sel=[];take(next);
+  // a deal is only shown once the sheet has it, so two people tapping at once never see two different hands
+  const wait=a.t==='new'||a.t==='deal',before=G;let next=C.apply(G,a);if(!next){if(wait)already();return false}busy=true;sel=[];if(wait){dealing=true;render()}else take(next);
   try{for(let k=0;k<6;k++){const j=await call({action:'game_put',game:next,ver});
-      if(j.ok){ver=j.ver;net('');return true}
+      if(j.ok){ver=j.ver;net('');if(wait){dealing=false;take(next)}return true}
       if(j.error==='busy'){await new Promise(r=>setTimeout(r,600));continue}
-      if(j.error==='conflict'){ver=j.ver;const latest=valid(j.game);next=C.apply(latest,a);if(!next){take(latest);return false}take(next);continue}
+      if(j.error==='conflict'){ver=j.ver;const latest=valid(j.game);next=C.apply(latest,a);if(!next){dealing=false;take(latest);if(wait)already();return false}if(!wait)take(next);continue}
       G=before;if(j.error==='bad_key')badKey();else toast('Couldn’t save that move, try again');render();return false}
     G=before;render();toast('The table is busy, try that again');return false}
   catch(e){G=before;render();toast('No connection, try that move again');return false}
-  finally{busy=false;render();if(!G||G===before)load()}}
+  finally{busy=dealing=false;render();if(!G||G===before)load()}}
+// someone else dealt first: say so, and carry on with theirs
+function already(){if(!G)return;const p=G.hand>1?G.dealer:G.by,w=p!=null&&p!==me?N()[p]:'Someone';toast(`${w} already dealt, so let’s play that one`)}
 
 // ---- a new state arrives (mine or theirs) ----
 function take(g,first){const prev=G;G=valid(g);if(!G){render();return}
   const fresh=first||!prev||prev.id!==G.id;if(fresh){seenK=fresh&&!first?0:G.logk;pegAt=G.score.slice();sel=[];if(first){seenCards=new Set(G.seqs.flat().map(x=>x.c));if(G.status==='done')endFor=G.id}}
+  if(fresh&&!first&&prev&&G.by!=null&&G.by!==me){$('#ndlg').hidden=true;if($('#edlg').hidden)toast(`${N()[G.by]} dealt a new game`)}
   sel=sel.filter(c=>G.hands[me]&&G.hands[me].includes(c));
   {const a=prev&&prev.id===G.id&&prev.show?prev.show.done.length:0,l=G.show&&G.show.done.slice(-1)[0];if(!first&&l&&l.settled==='auto'&&G.show.done.length>a&&prev&&prev.show)toast(`No agreement after ${C.MAX_NOS+1} tries, so Adda counted it: ${l.total}`)}
   const news=G.log.filter(x=>x.k>seenK);seenK=G.logk;render();
@@ -158,7 +162,7 @@ function render(){
   if(missing||!API){show('wait');$('#wt').textContent=missing?'This board isn’t set up':'The Google Sheet isn’t connected';$('#wp').innerHTML='<a href="./" style="color:inherit">See all cribbage boards</a>';return}
   if(!names.length)return show('wait');
   if(me==null){show('pick');$('#seats').innerHTML=names.map((n,i)=>`<button class="seat" data-me="${i}">${A.fruit(i)}${esc(n)}</button>`).join('');return}
-  if(!loaded)return show('wait');if(!G)return show('lobby');
+  if(!loaded)return show('wait');if(!G){$('#dealbtn').textContent=dealing?'Dealing…':'Deal a new game';$('#dealbtn').disabled=busy;return show('lobby')}
   show('table');const n=N(),counting=G.phase==='show'||(G.phase==='over'&&!!G.show),cnt=C.count(G),who=C.counting(G);
   setH($('#brd'),A.pegBoard(n,G.score,G.back));
   // the others
@@ -201,7 +205,7 @@ function drawMe(mine,counting,cnt,who){freshCount();const n=N(),h=myHand(),T=C.t
     b=last?lastLine(last,n):''}
   else if(G.phase==='show'){
     if(who){const crib=who.crib;if(who.p===me){a=crib?'Now open your basket':'Your turn to count';btn=crib?'Count the crib':'Count my hand';on=true}else{a=`${n[who.p]} is counting ${crib?'the crib':'their hand'}`;btn='Wait for it…'}}
-    else{a='All counted';b=`${(G.dealer+1)%n.length===me?'You deal':n[(G.dealer+1)%n.length]+' deals'} next`;btn='Deal the next hand';on=true}}
+    else{a='All counted';const nd=(G.dealer+1)%n.length;b=nd===me?'You deal next, and the crib is yours':`Waiting for ${n[nd]} to deal`;btn=nd===me?'Deal the next hand':'';on=nd===me}}
   else{a=G.winner===me?'You won!':`${n[G.winner]} won`;btn='Play again';on=true}
   let no='';
   if(G.phase==='show'&&who){const sh=G.show,cl=sh.claim,what=who.crib?'crib':'hand',nm=n[who.p],ot=n.filter((_,p)=>p!==me).join(' or ');
@@ -210,7 +214,7 @@ function drawMe(mine,counting,cnt,who){freshCount();const n=N(),h=myHand(),T=C.t
     else if(cl){a=`${nm} counts ${cl.n}`;b=`Check the ${what}. Is it right?`;btn='Yes, that’s right';on=true;no='Not right'}
     else{a=`${nm} is counting ${who.crib?'the crib':'their hand'}`;b=sh.no?`Counting again after ${sh.no.n}`:'You’ll check it next';btn='Wait for it…';on=false;if(sh.no)no='Let Adda count'}}
   $('#no').hidden=!no;$('#no').textContent=no;$('#no').disabled=busy;$('#act').classList.toggle('two',!!no);drawPad(who);
-  $('#s1').textContent=a;$('#s2').textContent=b;go.textContent=btn;go.disabled=!on||busy;
+  $('#s1').textContent=a;$('#s2').textContent=b;go.textContent=dealing?'Dealing…':btn;go.disabled=!on||busy;go.hidden=!btn;
   if(G.phase==='over'&&!G.logged&&saveState!=='saving'){$('#s2').innerHTML='<button id="sb2" style="border:0;background:none;text-decoration:underline;font-weight:700;min-height:40px">Save this game to the scoreboard</button>';$('#sb2').onclick=saveScore}else if(G.phase==='over')$('#s2').textContent=G.logged?'Saved to the scoreboard':'Saving to the scoreboard…';
   if(counting)return;
   const dk=G.id+'-'+G.hand,deal=dealtHand!==dk&&G.phase==='throw';if(deal){dealtHand=dk;seenCards=new Set();$('#hand').__dealing=Date.now()}
@@ -239,7 +243,7 @@ $('#no').onclick=()=>{if(busy||!G.show)return;const w=C.counting(G),sh=G.show;if
   if(sh.claim){if(w.p===me){mc=sh.claim.parts.slice();move({t:'unclaim',step})}else move({t:'differ',step,n:sh.claim.n})}else if(sh.no||w.p===me)move({t:'settle',step})};
 
 // ---- the end, and saving to the scoreboard ----
-function endScreen(){if(!G||G.status!=='done')return;const w=G.winner,n=N(),sk=G.score.map((s,p)=>p===w?0:C.skunk(s)),any=Math.max(...sk);
+function endScreen(){if(!G||G.status!=='done')return;endId=G.id;const w=G.winner,n=N(),sk=G.score.map((s,p)=>p===w?0:C.skunk(s)),any=Math.max(...sk);
   $('#ebody').innerHTML=`<div>${A.fruit(w)}</div><h3 id="et">${w===me?'You won!':esc(n[w])+' won'}</h3><p style="margin:0">${any===2?'A double skunk. Open a window.':any?(sk[me]?'You got skunked. It’ll wash off.':'And somebody got skunked.'):w===me?'The whole picnic is yours.':'So close. Same blanket tomorrow?'}</p><div class="fs">${n.map((m,p)=>`<div class="f">${A.fruit(p)}<span>${esc(m)}</span>${sk[p]?A.skunk():''}<b>${G.score[p]}</b></div>`).join('')}</div><div class="sv" id="sv"></div>`;
   drawSave();$('#edlg').hidden=false;if(w===me)burst($('#ebody .fruit'),[A.fruit(w)],26)}
 function drawSave(){const e=$('#sv');if(!e)return;e.innerHTML=G&&G.logged?'Saved to the scoreboard':saveState==='saving'?'Saving to the scoreboard…':`<button class="btn go" id="sb">${saveState==='failed'?'Couldn’t save. Try again':'Save to the scoreboard'}</button>`;const b=$('#sb');if(b)b.onclick=saveScore;if(!$('#table').hidden)render()}
@@ -250,7 +254,8 @@ async function saveScore(){if(!G||G.status!=='done'||G.logged||saveState==='savi
     if(G&&G.id===g.id)G.logged=true;saveState=''}
   catch(e){saveState='failed';if(e==='bad_key')badKey()}drawSave()}
 async function move(a){const ok=await act(a);if(ok&&G&&G.status==='done'&&!G.logged)saveScore();return ok}
-function newGame(){$('#edlg').hidden=$('#ndlg').hidden=true;saveState='';act({t:'new',old:G?G.id:null,id:Date.now().toString(36),names})}
+// old is the game that was on screen when they chose to start over; if the table has moved on, it isn't thrown away
+function newGame(old){if(busy)return;$('#edlg').hidden=$('#ndlg').hidden=true;saveState='';act({t:'new',p:me,old,id:Date.now().toString(36),names})}
 
 // ---- taps ----
 const NOPE={turn:['Patience! It’s {o}’s turn','{o} is thinking. Shh','Paws off, not your turn','Have a sandwich while you wait'],big:['That goes over 31','Too big! Try a smaller one'],crib:['No peeking in the basket!','The basket stays shut until the end','Hands out of the basket'],peek:['Those are {o}’s cards!','Nice try, spy','Eyes on your own picnic']};
@@ -261,11 +266,11 @@ $('#hand').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
   render()});
 $('#go').onclick=()=>{if(busy)return;const p=G.phase;
   if(p==='throw')move({t:'throw',cards:sel.slice()});else if(p==='play')move({t:'play',card:sel[0]});
-  else if(p==='show'){const w=C.counting(G),sh=G.show;if(!w)move({t:'deal',hand:G.hand});else if(w.p===me){if(!sh.claim)move({t:'claim',step:sh.step,n:mc.reduce((x,y)=>x+y,0),parts:mc.slice()})}else if(sh.claim)move({t:'agree',step:sh.step,n:sh.claim.n})}else newGame()};
+  else if(p==='show'){const w=C.counting(G),sh=G.show;if(!w)move({t:'deal',hand:G.hand});else if(w.p===me){if(!sh.claim)move({t:'claim',step:sh.step,n:mc.reduce((x,y)=>x+y,0),parts:mc.slice()})}else if(sh.claim)move({t:'agree',step:sh.step,n:sh.claim.n})}else newGame(G.id)};
 $('#others').addEventListener('click',e=>{const h=e.target.closest('[data-hide]');if(h){hiddenSay.add(h.dataset.hide);ls.set('cb-said-'+BID,[...hiddenSay].slice(-20));render();return}const b=e.target.closest('.backs');if(b&&b.children.length)nope(b,'peek',N()[b.closest('.pp').dataset.p])});
 $('#bkt').addEventListener('click',e=>{if(e.target.closest('.bk'))nope(e.target.closest('.bk'),'crib')});
 $('#seats').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=+b.dataset.me;ls.set(K.seat,me);render();load()});
-$('#dealbtn').onclick=newGame;$('#again').onclick=newGame;$('#nyes').onclick=newGame;$('#ng').onclick=()=>{if(G&&G.status==='playing')$('#ndlg').hidden=false;else newGame()};
+$('#dealbtn').onclick=()=>newGame(G?G.id:null);$('#again').onclick=()=>newGame(endId);$('#nyes').onclick=()=>newGame(askId);$('#ng').onclick=()=>{if(G&&G.status==='playing'){askId=G.id;$('#ndlg').hidden=false}else newGame(G?G.id:null)};
 $('#inv').onclick=async()=>{const url=location.origin+location.pathname+'?b='+encodeURIComponent(BID),text=`Cribbage? ${board?board.name+'. ':''}You’ll need the board’s passcode.`;try{if(navigator.share)await navigator.share({title:'Cribbage on Adda',text,url});else{await navigator.clipboard.writeText(url);toast('Link copied. Send it with the passcode')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share the link. Copy it from the address bar')}};
 const LINES=['Fifteen two and the rest won’t do','I smell a skunk','That crib is going to be delicious','You call that a hand?','Peg faster, I’m getting old','Thanks for the pair, sweetie','Is that a 19 hand I see?','Someone’s stuck in the street','Loser packs up the picnic','Go? Go where?'];
 $('#lines').innerHTML=LINES.map(l=>`<button type="button">${l}</button>`).join('');

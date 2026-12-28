@@ -240,7 +240,7 @@ $('#back').href='board.html?b='+encodeURIComponent(BID);
 const myKey=()=>ls.get(KEYK,'')||(noFallback?'':ls.get('st-key',''));
 async function post(body,ms=30000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,board:BID,key:myKey()}),signal:ac.signal});return await r.json()}finally{clearTimeout(t)}}
 function badKey(){if(ls.get(KEYK,''))ls.set(KEYK,'');else noFallback=true;needKey()}
-let loading=false,loaded=false;
+let loading=false,loaded=false,askId=null;
 function needKey(){if(!myKey()){$('#kmsg').textContent=`Enter the passcode for ${board?board.name:'this dashboard'} once on this phone to play.`;$('#kdlg').hidden=false;setTimeout(()=>$('#kin').focus(),30);return true}return false}
 $('#kform').addEventListener('submit',e=>{e.preventDefault();const k=$('#kin').value.trim();if(!k)return;ls.set(KEYK,k);$('#kin').value='';$('#kdlg').hidden=true;load()});
 async function loadBoard(){if(!API)return;
@@ -275,12 +275,27 @@ async function save(nextG,quiet,retried){
   }catch(e){busy=false;G=prev;render();toast('No connection, try that move again');return false}}
 
 // ---- game actions ----
-function deal(){
+// old is the game that was on screen when they chose to deal. The new hand is only shown once the sheet has it,
+// so two people tapping at once never see two different hands: the first one counts and the other is told.
+const gid=()=>G?G.id:null;
+function already(){const p=G&&G.by;toast(`${p!=null&&p!==me&&names[p]?names[p]:'Someone'} already dealt, so let’s play that one`)}
+function dealBusy(on){const b=$('#deal');b.disabled=on;b.textContent=on?'Dealing…':'Deal a new game';$('#newgame').disabled=$('#ragain').disabled=on;if(on)toast('Shuffling…')}
+async function deal(old){
+  if(busy||needKey())return;if(gid()!==old)return already();
+  busy=true;dealBusy(true);sel=null;let next=freshGame(G);
+  try{for(let k=0;k<5;k++){const j=await post({action:'game_put',game:next,ver});
+      if(j.ok){const prev=G;ver=j.ver;G=j.game;$('#toast').classList.remove('on');announce(prev,G);return}
+      if(j.error==='busy'){await new Promise(r=>setTimeout(r,600));continue}
+      if(j.error==='conflict'){ver=j.ver;G=j.game&&Array.isArray(j.game.hands)?j.game:null;if(gid()!==old){dealt=true;dealAt=Date.now();return already()}next=freshGame(G);continue}
+      if(j.error==='bad_key')badKey();toast('Couldn’t deal, try again');return}
+    toast('The table is busy, try again')}
+  catch(e){toast('No connection, try dealing again')}
+  finally{busy=false;dealBusy(false);render()}}
+function freshGame(G){
   const n=names.length,starter=G&&G.starter!=null&&G.hands&&G.hands.length===n?(G.starter+1)%n:0;
   const deck=R.shuffle(R.newDeck()),hands=names.map(()=>deck.splice(-10)),discard=[deck.pop()];
   const tally=G&&G.tally&&G.tally.length===n?G.tally:names.map(()=>0);
-  dealt=true;dealAt=Date.now();sel=null;
-  save({id:Date.now().toString(36),status:'playing',deck,discard,hands,turn:starter,phase:'draw',starter,last:{p:null,act:'deal'},tally,names,moves:0,chat:((G&&G.chat)||[]).filter(m=>!m.gone)})}
+  return{id:Date.now().toString(36),by:me,status:'playing',deck,discard,hands,turn:starter,phase:'draw',starter,last:{p:null,act:'deal'},tally,names,moves:0,chat:((G&&G.chat)||[]).filter(m=>!m.gone)}}
 const clone=o=>JSON.parse(JSON.stringify(o));
 function myTurn(){return G&&G.status==='playing'&&G.turn===me}
 // cheeky "not so fast" when you tap the piles out of turn
@@ -323,7 +338,7 @@ function callRummy(){if(!myTurn()||G.phase!=='discard')return;const opts=R.rummy
 function announce(prev,g){
   if(!g||me==null)return;
   if(g.status==='done'&&resultShown!==g.id){resultShown=g.id;showResult(g);if(g.result.winner===me)burst(true);return}
-  if(!prev||prev.id!==g.id){if(g.last&&g.last.act==='deal'){if(Date.now()-dealAt>1500){dealt=true;dealAt=Date.now()}if(prev)toast(g.starter===me?'New game! You go first':`New game! ${names[g.starter]} goes first`)}return}
+  if(!prev||prev.id!==g.id){if(g.last&&g.last.act==='deal'){if(Date.now()-dealAt>1500){dealt=true;dealAt=Date.now()}$('#ndlg').hidden=true;if(prev)toast((g.by!=null&&g.by!==me&&names[g.by]?`${names[g.by]} dealt a new game! `:'New game! ')+(g.starter===me?'You go first':`${names[g.starter]} goes first`))}return}
   const L=g.last;if(L&&L.p!=null&&L.p!==me&&L.threw&&g.phase==='draw'&&prev.moves!==g.moves&&prev.turn!==g.turn){
     toast(`${names[L.p]} ${L.act==='take'?'took '+lbl(L.card)+' from the pile':'drew from the deck'} and threw away ${lbl(L.threw)}`);
     pulse('#disccard')}}
@@ -476,7 +491,7 @@ $('#sform').addEventListener('submit',e=>{e.preventDefault();sendMsg($('#sin').v
 $('#sdlg').addEventListener('click',e=>{if(e.target===$('#sdlg'))$('#sdlg').hidden=true});
 // ---- events ----
 $('#seats').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;me=Number(b.dataset.me);ls.set(SEATK,me);oppsFor='';render();load()});
-$('#deal').onclick=deal;
+$('#deal').onclick=()=>deal(gid());
 $('#opps').addEventListener('click',e=>{const b=e.target.closest('.backs');if(b&&G&&G.status==='playing')nope('#'+b.id,'peek',Number(b.dataset.p))});
 $('#deck').onclick=drawDeck;$('#disc').onclick=takeDisc;
 $('#hand').addEventListener('click',e=>{if(justDragged)return;const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
@@ -499,9 +514,9 @@ function endDrag(e){if(!drag||(e&&e.pointerId!==drag.id))return;const d=drag;dra
   if(!d.on)return;justDragged=true;setTimeout(()=>justDragged=false,50);
   const o=myOrder(G.hands[me]||[]).filter(c=>c!==d.c);o.splice(d.to,0,d.c);ls.set(ordKey(),o);$('#hand').__h=null;render()}
 $('#hand').addEventListener('pointerup',endDrag);$('#hand').addEventListener('pointercancel',endDrag);
-$('#radd').onclick=addToScoreboard;$('#rclose').onclick=()=>{$('#rdlg').hidden=true};$('#ragain').onclick=()=>{$('#rdlg').hidden=true;deal()};
-$('#newgame').onclick=()=>{if(G&&G.status==='playing')$('#ndlg').hidden=false;else deal()};
-$('#nno').onclick=()=>{$('#ndlg').hidden=true};$('#nyes').onclick=()=>{$('#ndlg').hidden=true;deal()};
+$('#radd').onclick=addToScoreboard;$('#rclose').onclick=()=>{$('#rdlg').hidden=true};$('#ragain').onclick=()=>{$('#rdlg').hidden=true;deal(resultShown)};
+$('#newgame').onclick=()=>{if(G&&G.status==='playing'){askId=G.id;$('#ndlg').hidden=false}else deal(gid())};
+$('#nno').onclick=()=>{$('#ndlg').hidden=true};$('#nyes').onclick=()=>{$('#ndlg').hidden=true;deal(askId)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')['#ndlg','#rdlg','#sdlg'].forEach(s=>$(s).hidden=true)});
 addEventListener('resize',()=>{if(G)render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
